@@ -451,13 +451,21 @@
     -webkit-text-stroke:6px #fff;paint-order:stroke fill;
     transition:font-size .6s ease,color .4s ease;
   }
-  /* Hard letters never sit still in one colour: their colour flows
-     smoothly through the whole rainbow (white outline stays white). */
-  .the-letter.is-hard{animation:hardLetterHue 2.8s linear infinite}
+  /* Hard letters flow smoothly through the rainbow using direct color &
+     text-shadow keyframes (never CSS filter: hue-rotate, which creates a
+     visible rectangular compositing box over live video on iOS Safari). */
+  .the-letter.is-hard{animation:hardLetterRainbow 3.2s linear infinite}
   .the-letter.is-hard.letter-pop{
-    animation:letterPop .55s cubic-bezier(.2,1.6,.4,1) both,hardLetterHue 2.8s linear infinite;
+    animation:letterPop .55s cubic-bezier(.2,1.6,.4,1) both,hardLetterRainbow 3.2s linear infinite;
   }
-  @keyframes hardLetterHue{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+  @keyframes hardLetterRainbow{
+    0%,100%{color:#ff2e88;text-shadow:0 6px 0 #fff,0 14px 0 rgba(184,29,99,.7),0 24px 38px rgba(90,0,70,.42)}
+    16%{color:#ff8a3d;text-shadow:0 6px 0 #fff,0 14px 0 rgba(196,86,12,.7),0 24px 38px rgba(90,0,70,.42)}
+    33%{color:#ffc400;text-shadow:0 6px 0 #fff,0 14px 0 rgba(176,118,0,.7),0 24px 38px rgba(90,0,70,.42)}
+    50%{color:#1fd173;text-shadow:0 6px 0 #fff,0 14px 0 rgba(10,136,72,.7),0 24px 38px rgba(90,0,70,.42)}
+    66%{color:#00c2d1;text-shadow:0 6px 0 #fff,0 14px 0 rgba(0,122,140,.7),0 24px 38px rgba(90,0,70,.42)}
+    83%{color:#7b61ff;text-shadow:0 6px 0 #fff,0 14px 0 rgba(78,46,200,.7),0 24px 38px rgba(90,0,70,.42)}
+  }
   .hard-badge{
     align-self:center;margin:4px 0 2px;color:#fff;border-radius:999px;text-align:center;
     background:linear-gradient(92deg,#7b61ff,#ff2e88);
