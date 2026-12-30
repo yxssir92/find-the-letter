@@ -3,6 +3,7 @@
 export const COLORS = ["#ff2e88", "#7b61ff", "#ff8a3d", "#00b8a9", "#3d9bff", "#8ac926"];
 export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const HARD_LETTERS = "XYZWQV";
+export const VERY_HARD_LETTERS = "QXY";
 
 export const LETTER_COLORS = [
   ["#ff2e88", "rgba(184,29,99,.55)"],
@@ -53,6 +54,12 @@ export const ICON_SOUND_ON =
 
 export const ICON_SOUND_OFF =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+
+export const ICON_VOICE_ON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" fill="currentColor" stroke="none"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v3M8 21h8"/></svg>';
+
+export const ICON_VOICE_OFF =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v4.5M15 9.5V6a3 3 0 0 0-3-3M9 11a3 3 0 0 0 5.1 2.1M19 10v1a7 7 0 0 1-1.1 3.8M5 10v1a7 7 0 0 0 10.6 6M12 18v3M8 21h8M3 3l18 18"/></svg>';
 
 export const CROWN_ICON =
   '<svg class="crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18l-1.6-9.2-4.9 4L12 5.4 9.5 12.8l-4.9-4L3 18Zm0 2h18v1.6H3V20Z"/></svg>';

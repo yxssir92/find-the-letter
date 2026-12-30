@@ -14,6 +14,7 @@
 <body>
 <div class="bg-letters" aria-hidden="true" id="bgLetters"></div>
 <video id="cam" autoplay playsinline webkit-playsinline muted aria-hidden="true"></video>
+<canvas id="detect-overlay" aria-hidden="true"></canvas>
 <div class="cam-shade" aria-hidden="true"></div>
 <button type="button" class="cam-status is-off" id="cam-status" aria-live="polite">
   <span class="dot" aria-hidden="true"></span><span id="cam-status-text"></span>
@@ -38,7 +39,10 @@
         <button type="button" id="lang-de" class="on">DE</button>
         <button type="button" id="lang-en">EN</button>
       </div>
-      <button type="button" class="icon-btn" id="sound-btn" aria-label="Sound an/aus"></button>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="voice-btn" aria-label="Sprachansage an/aus"></button>
+        <button type="button" class="icon-btn" id="sound-btn" aria-label="Sound an/aus"></button>
+      </div>
     </div>
 
     <div class="logo">
@@ -65,6 +69,16 @@
         <p class="section-label" data-i18n="searchTime"></p>
         <p class="time-hint" data-i18n="searchTimeHint"></p>
         <div class="time-picker"></div>
+      </div>
+
+      <div class="options-section">
+        <button type="button" class="toggle-chip" id="skip-hard-toggle" aria-pressed="false">
+          <span class="toggle-chip-main">
+            <span class="toggle-chip-title" data-i18n="skipHardTitle"></span>
+            <span class="toggle-chip-sub" data-i18n="skipHardHint"></span>
+          </span>
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
 

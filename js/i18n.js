@@ -181,7 +181,17 @@ export const STR = {
     pointsLabel: function (n) { return n === 1 ? "+1 Punkt" : "+" + n + " Punkte"; },
     fireGo: "Los geht's! 🔥",
     soundOn: "Sound an",
-    soundOff: "Sound aus"
+    soundOff: "Sound aus",
+    voiceOn: "Sprachansage an",
+    voiceOff: "Sprachansage aus",
+    skipHardTitle: "🌟 Ohne sehr schwere Buchstaben (Q, X, Y)",
+    skipHardHint: "Leichter für Kinder & besser für die Kamera-Erkennung.",
+    speakLetter: function (l) { return "Findet etwas mit " + l + "!"; },
+    speakHardLetter: function (l) { return "Schwerer Buchstabe " + l + "! Zwei Punkte!"; },
+    speakTenLeft: "Noch 10 Sekunden!",
+    speakWinner: function (name) { return "Punkt für " + name + "!"; },
+    speakWinnerWithWord: function (name, word) { return name + " gewinnt mit " + word + "!"; },
+    speakTimeout: "Zeit vorbei!"
   },
   en: {
     tagline: "Run. Search. Show it. Win!",
@@ -361,7 +371,17 @@ export const STR = {
     pointsLabel: function (n) { return n === 1 ? "+1 point" : "+" + n + " points"; },
     fireGo: "Let's go! 🔥",
     soundOn: "Sound on",
-    soundOff: "Sound off"
+    soundOff: "Sound off",
+    voiceOn: "Voice announcements on",
+    voiceOff: "Voice announcements off",
+    skipHardTitle: "🌟 Skip very hard letters (Q, X, Y)",
+    skipHardHint: "Easier for kids & better for camera recognition.",
+    speakLetter: function (l) { return "Find something starting with " + l + "!"; },
+    speakHardLetter: function (l) { return "Hard letter " + l + "! Two points!"; },
+    speakTenLeft: "10 seconds left!",
+    speakWinner: function (name) { return "Point for " + name + "!"; },
+    speakWinnerWithWord: function (name, word) { return name + " wins with " + word + "!"; },
+    speakTimeout: "Time's up!"
   }
 };
 

@@ -4,6 +4,7 @@ import {
   COLORS,
   LETTERS,
   HARD_LETTERS,
+  VERY_HARD_LETTERS,
   LETTER_COLORS,
   BG_LETTER_SPOTS,
   CROWN_ICON
@@ -11,7 +12,16 @@ import {
 import { state, $, $all, esc } from "./state.js";
 import { t } from "./i18n.js";
 import { loadPrefs, savePrefs } from "./storage.js";
-import { beep, buzz, keepAwake, renderSoundBtn, initAudio } from "./audio.js";
+import {
+  beep,
+  buzz,
+  keepAwake,
+  speak,
+  stopSpeech,
+  renderSoundBtn,
+  renderVoiceBtn,
+  initAudio
+} from "./audio.js";
 import {
   setCameraHooks,
   camLive,
@@ -41,6 +51,7 @@ import {
   setBanner,
   hideBanner,
   renderBanner,
+  clearDetectionOverlay,
   startDetection,
   stopDetection,
   startEnroll,
@@ -70,6 +81,13 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
+function renderSkipHardToggle() {
+  var btn = $("#skip-hard-toggle");
+  if (!btn) return;
+  btn.classList.toggle("on", state.skipVeryHard);
+  btn.setAttribute("aria-pressed", state.skipVeryHard ? "true" : "false");
+}
+
 /* ---------- i18n ---------- */
 function applyLang() {
   document.documentElement.lang = state.lang;
@@ -84,9 +102,11 @@ function applyLang() {
   $("#timeout-next").textContent = t().nextRound;
   buildTimePickers();
   syncTimePickers(null);
+  renderSkipHardToggle();
   $("#lang-de").classList.toggle("on", state.lang === "de");
   $("#lang-en").classList.toggle("on", state.lang === "en");
   renderSoundBtn();
+  renderVoiceBtn();
   $("#flip-cam").setAttribute("aria-label", t().flipCam);
   renderCamStatus();
   renderCamNote();
@@ -165,6 +185,7 @@ function handleTimeout() {
   beep(520, 0.24, 0.2);
   beep(392, 0.42, 0.42);
   buzz([140, 60, 220]);
+  speak(t().speakTimeout);
   $("#live").textContent = t().timeoutTitle + " " + t().timeoutText;
 
   var screen = $("#screen-letter");
@@ -302,6 +323,7 @@ function clearLetterCompact() {
 
 function endGameToSetup() {
   state.counting = false;
+  stopSpeech();
   stopDetection();
   clearLetterCompact();
   if (state.timeoutTransition) { clearTimeout(state.timeoutTransition); state.timeoutTransition = null; }
@@ -345,6 +367,7 @@ function closeEndModalResume() {
 function startCountdown() {
   if (state.counting) return;
   state.counting = true;
+  stopSpeech();
   stopDetection();
   clearLetterCompact();
   resetRoundTimer();
@@ -373,7 +396,10 @@ function startCountdown() {
 
 /* ---------- letter deck (shuffled, no repeats until exhausted) ---------- */
 function refillLetterDeck() {
-  var deck = LETTERS.split("");
+  var pool = LETTERS.split("").filter(function (ch) {
+    return !(state.skipVeryHard && VERY_HARD_LETTERS.indexOf(ch) >= 0);
+  });
+  var deck = pool.length ? pool : LETTERS.split("");
   for (var i = deck.length - 1; i > 0; i--) {
     var j = Math.floor(Math.random() * (i + 1));
     var tmp = deck[i];
@@ -432,6 +458,7 @@ function showLetter() {
   beep(1046, 0.22);
   beep(1318, 0.3, 0.12);
   buzz([70, 40, 140]);
+  speak(hard ? t().speakHardLetter(letter) : t().speakLetter(letter));
 
   state.letterTimer = setTimeout(function () {
     state.letterTimer = null;
@@ -468,6 +495,7 @@ function declareWinner(i, recognized) {
   recognized = recognized || state.recognizedPending;
   state.detectRun++;
   state.recognizedPending = null;
+  clearDetectionOverlay();
   $("#winner-grid").classList.remove("needs-name");
   hideBanner();
 
@@ -534,6 +562,9 @@ function declareWinner(i, recognized) {
   beep(1175, 0.16, 0.26);
   beep(1568, 0.34, 0.39);
   buzz([60, 40, 60, 40, 160]);
+  speak(recognized
+    ? t().speakWinnerWithWord(state.players[i].name, recognized.word)
+    : t().speakWinner(state.players[i].name));
 }
 
 function confettiBurst() {
@@ -594,6 +625,17 @@ export function initApp() {
 
   $("#lang-de").addEventListener("click", function () { state.lang = "de"; savePrefs(); applyLang(); });
   $("#lang-en").addEventListener("click", function () { state.lang = "en"; savePrefs(); applyLang(); });
+
+  var skipHardBtn = $("#skip-hard-toggle");
+  if (skipHardBtn) {
+    skipHardBtn.addEventListener("click", function () {
+      state.skipVeryHard = !state.skipVeryHard;
+      state.letterDeck = [];
+      savePrefs();
+      renderSkipHardToggle();
+      beep(state.skipVeryHard ? 780 : 620, 0.09);
+    });
+  }
 
   $("#add-player").addEventListener("click", function () {
     if (state.names.length >= 6) return;
@@ -704,6 +746,7 @@ export function initApp() {
 
   $("#undo-point").addEventListener("click", function () {
     if (state.lastWinner < 0) return;
+    stopSpeech();
     state.players[state.lastWinner].score =
       Math.max(0, state.players[state.lastWinner].score - state.lastPoints);
     state.lastWinner = -1;

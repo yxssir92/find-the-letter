@@ -9,6 +9,8 @@ export const state = {
   round: 1,
   lastLetter: "",
   soundOn: true,
+  voiceOn: true,
+  skipVeryHard: false,
   counting: false,
   audioCtx: null,
   wakeLock: null,
@@ -45,6 +47,7 @@ export const state = {
   timerRemainingMs: 60 * 1000,
   timerRunning: false,
   timerLastBeepSec: -1,
+  timerWarned10: false,
   timeModalOpen: false,
 
   /* Swing animation */

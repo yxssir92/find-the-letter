@@ -103,9 +103,92 @@ export function renderBanner() {
   }
 }
 
+/* ---------- live bounding-box overlay over the camera ---------- */
+export function clearDetectionOverlay() {
+  var canvas = $("#detect-overlay");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawDetectionOverlay(bbox, label, isMatch) {
+  var canvas = $("#detect-overlay");
+  var video = $("#cam");
+  if (!canvas || !video || !video.videoWidth || !video.videoHeight) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var vw = window.innerWidth;
+  var vh = window.innerHeight;
+  if (canvas.width !== Math.round(vw * dpr) || canvas.height !== Math.round(vh * dpr)) {
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+  }
+  var ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, vw, vh);
+  if (!bbox) return;
+
+  /* Map video coordinates onto object-fit: cover viewport */
+  var scale = Math.max(vw / video.videoWidth, vh / video.videoHeight);
+  var offsetX = (vw - video.videoWidth * scale) / 2;
+  var offsetY = (vh - video.videoHeight * scale) / 2;
+  var x = bbox[0] * scale + offsetX;
+  var y = bbox[1] * scale + offsetY;
+  var w = bbox[2] * scale;
+  var h = bbox[3] * scale;
+  if (state.camMirror) {
+    x = vw - (x + w);
+  }
+
+  var stroke = isMatch ? "#2fe07a" : "#ffb35c";
+  var fill = isMatch ? "rgba(47, 224, 122, 0.14)" : "rgba(255, 179, 92, 0.12)";
+  var pillBg = isMatch ? "#00b873" : "#c76400";
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, w, h, 18);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+
+  if (label) {
+    var text = isMatch ? ("✓ " + label) : label;
+    ctx.font = '800 16px "Nunito", system-ui, sans-serif';
+    var tw = ctx.measureText(text).width;
+    var padX = 12;
+    var pillW = tw + padX * 2;
+    var pillH = 30;
+    var px = Math.max(10, Math.min(vw - pillW - 10, x));
+    var py = y > pillH + 16 ? (y - pillH - 8) : (y + 10);
+    drawRoundedRect(ctx, px, py, pillW, pillH, 999);
+    ctx.fillStyle = pillBg;
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, px + padX, py + pillH / 2 + 1);
+  }
+  ctx.restore();
+}
+
 /* ---------- detection loop ---------- */
 export function startDetection() {
   var run = ++state.detectRun;
+  clearDetectionOverlay();
   state.baselineCoco = {};
   state.baselineMobile = {};
   state.baselineUntil = Date.now() + 1500;
@@ -133,6 +216,7 @@ export function stopDetection() {
   state.detectRun++;
   state.recognizedPending = null;
   $("#winner-grid").classList.remove("needs-name");
+  clearDetectionOverlay();
   hideBanner();
 }
 
@@ -207,11 +291,11 @@ async function detectOnce(run) {
       if (match && p.score >= 0.55 && area >= 0.03 &&
           !isIgnored(match.toLowerCase()) && !isIgnored(p.class)) {
         if (!candidate || p.score > candidate.score) {
-          candidate = { word: match, classKey: p.class, score: p.score, source: "coco" };
+          candidate = { word: match, classKey: p.class, score: p.score, source: "coco", bbox: p.bbox };
         }
       } else if (!match && p.score >= 0.62 && area >= 0.05) {
         if (!wrong || p.score > wrong.score) {
-          wrong = { word: wordsFor(entry)[0], classKey: p.class, score: p.score };
+          wrong = { word: wordsFor(entry)[0], classKey: p.class, score: p.score, bbox: p.bbox };
         }
       }
     });
@@ -255,10 +339,12 @@ async function detectOnce(run) {
 
   if (run !== state.detectRun || state.currentScreen !== "screen-letter") return;
   if (inBaseline) {
+    clearDetectionOverlay();
     if (!state.bannerState || state.bannerState.kind !== "baseline") setBanner("searching", "baseline");
     return;
   }
   if (candidate) {
+    drawDetectionOverlay(candidate.bbox || null, candidate.word, true);
     var key = candidate.word.toLowerCase();
     if (state.candidateStreak.key === key) state.candidateStreak.count++;
     else state.candidateStreak = { key: key, count: 1, firstAt: Date.now() };
@@ -273,6 +359,7 @@ async function detectOnce(run) {
   }
   state.candidateStreak = { key: "", count: 0, firstAt: 0 };
   if (wrong) {
+    drawDetectionOverlay(wrong.bbox || null, wrong.word, false);
     if (state.lastWrongKey !== wrong.classKey) {
       state.lastWrongKey = wrong.classKey;
       buzz(60);
@@ -281,6 +368,7 @@ async function detectOnce(run) {
       setBanner("wrong", "wrong", wrong.word);
     }
   } else {
+    clearDetectionOverlay();
     state.lastWrongKey = "";
     if (!state.bannerState || state.bannerState.kind !== "searching") setBanner("searching", "searching");
   }

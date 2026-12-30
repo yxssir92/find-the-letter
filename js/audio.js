@@ -1,6 +1,11 @@
 /* Web Audio beeps, haptic feedback, screen wake lock, and sound toggle. */
 
-import { ICON_SOUND_ON, ICON_SOUND_OFF } from "./config.js";
+import {
+  ICON_SOUND_ON,
+  ICON_SOUND_OFF,
+  ICON_VOICE_ON,
+  ICON_VOICE_OFF
+} from "./config.js";
 import { state, $ } from "./state.js";
 import { t } from "./i18n.js";
 import { savePrefs } from "./storage.js";
@@ -46,10 +51,47 @@ export function keepAwake() {
   } catch (e) {}
 }
 
+export function stopSpeech() {
+  try {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  } catch (e) {}
+}
+
+export function speak(text, opts) {
+  if (!state.voiceOn || !text) return;
+  try {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    window.speechSynthesis.cancel();
+    var u = new window.SpeechSynthesisUtterance(text);
+    var langTag = state.lang === "de" ? "de-DE" : "en-US";
+    u.lang = langTag;
+    u.rate = (opts && opts.rate) ? opts.rate : 1.04;
+    u.pitch = (opts && opts.pitch) ? opts.pitch : 1.0;
+    var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    var prefix = state.lang === "de" ? "de" : "en";
+    for (var i = 0; i < voices.length; i++) {
+      if (voices[i].lang && voices[i].lang.toLowerCase().indexOf(prefix) === 0) {
+        u.voice = voices[i];
+        break;
+      }
+    }
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
 export function renderSoundBtn() {
   var btn = $("#sound-btn");
   btn.innerHTML = state.soundOn ? ICON_SOUND_ON : ICON_SOUND_OFF;
   btn.setAttribute("aria-label", state.soundOn ? t().soundOff : t().soundOn);
+  btn.classList.toggle("is-muted", !state.soundOn);
+}
+
+export function renderVoiceBtn() {
+  var btn = $("#voice-btn");
+  if (!btn) return;
+  btn.innerHTML = state.voiceOn ? ICON_VOICE_ON : ICON_VOICE_OFF;
+  btn.setAttribute("aria-label", state.voiceOn ? t().voiceOff : t().voiceOn);
+  btn.classList.toggle("is-muted", !state.voiceOn);
 }
 
 export function initAudio() {
@@ -59,4 +101,18 @@ export function initAudio() {
     renderSoundBtn();
     if (state.soundOn) beep(880, 0.12);
   });
+  var voiceBtn = $("#voice-btn");
+  if (voiceBtn) {
+    voiceBtn.addEventListener("click", function () {
+      state.voiceOn = !state.voiceOn;
+      savePrefs();
+      renderVoiceBtn();
+      if (state.voiceOn) {
+        beep(740, 0.1);
+        speak(t().voiceOn);
+      } else {
+        stopSpeech();
+      }
+    });
+  }
 }

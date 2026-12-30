@@ -18,6 +18,12 @@ export function loadPrefs() {
     if (typeof data.soundOn === "boolean") {
       state.soundOn = data.soundOn;
     }
+    if (typeof data.voiceOn === "boolean") {
+      state.voiceOn = data.voiceOn;
+    }
+    if (typeof data.skipVeryHard === "boolean") {
+      state.skipVeryHard = data.skipVeryHard;
+    }
     if (Array.isArray(data.names)) {
       var clean = data.names
         .slice(0, 6)
@@ -45,6 +51,8 @@ export function savePrefs() {
     var payload = {
       lang: state.lang,
       soundOn: state.soundOn,
+      voiceOn: state.voiceOn,
+      skipVeryHard: state.skipVeryHard,
       names: state.names,
       searchTimeChoice: state.searchTimeChoice,
       customSeconds: state.customSeconds
