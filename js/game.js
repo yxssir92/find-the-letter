@@ -1,0 +1,738 @@
+/* Core UI orchestration, game flow, scoreboards, streaks, and modals. */
+
+import {
+  COLORS,
+  LETTERS,
+  HARD_LETTERS,
+  LETTER_COLORS,
+  BG_LETTER_SPOTS,
+  CROWN_ICON
+} from "./config.js";
+import { state, $, $all, esc } from "./state.js";
+import { t } from "./i18n.js";
+import { beep, buzz, keepAwake, renderSoundBtn, initAudio } from "./audio.js";
+import {
+  setCameraHooks,
+  camLive,
+  renderCamNote,
+  renderCamStatus,
+  updateCamVisibility,
+  startCamera,
+  stopCamera,
+  initCamera
+} from "./camera.js";
+import {
+  setTimerHooks,
+  clampCustomSeconds,
+  buildTimePickers,
+  syncTimePickers,
+  closeTimeModal,
+  initTimePicker,
+  updateTimerDisplay,
+  resetRoundTimer,
+  startRoundTimer,
+  resumeRoundTimer,
+  stopRoundTimer
+} from "./timer.js";
+import {
+  setRecognitionHooks,
+  loadAI,
+  setBanner,
+  hideBanner,
+  renderBanner,
+  startDetection,
+  stopDetection,
+  startEnroll,
+  renderEnroll,
+  initEnroll
+} from "./recognition.js";
+
+/* ---------- background floating letters ---------- */
+function initBgLetters() {
+  var wrap = $("#bgLetters");
+  BG_LETTER_SPOTS.forEach(function (s, i) {
+    var el = document.createElement("span");
+    el.textContent = s[0];
+    el.style.left = s[1];
+    el.style.top = s[2];
+    el.style.fontSize = s[3] + "px";
+    el.style.animationDelay = (i * 0.7) + "s";
+    wrap.appendChild(el);
+  });
+}
+
+/* ---------- screens ---------- */
+function show(id) {
+  state.currentScreen = id;
+  $all(".screen").forEach(function (s) { s.classList.toggle("active", s.id === id); });
+  updateCamVisibility();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- i18n ---------- */
+function applyLang() {
+  document.documentElement.lang = state.lang;
+  $all("[data-i18n]").forEach(function (el) {
+    var v = t()[el.getAttribute("data-i18n")];
+    if (typeof v === "string") el.textContent = v;
+  });
+  $("#add-player").textContent = t().addPlayer;
+  $("#start-game").textContent = t().start;
+  $("#ready-btn").textContent = t().readyBtn;
+  $("#next-round").textContent = t().nextRound;
+  $("#timeout-next").textContent = t().nextRound;
+  buildTimePickers();
+  syncTimePickers(null);
+  $("#lang-de").classList.toggle("on", state.lang === "de");
+  $("#lang-en").classList.toggle("on", state.lang === "en");
+  renderSoundBtn();
+  $("#flip-cam").setAttribute("aria-label", t().flipCam);
+  renderCamStatus();
+  renderCamNote();
+  renderPlayerInputs();
+  renderScoreboards();
+  renderRoundTags();
+  renderBanner();
+  if (state.currentScreen === "screen-enroll") renderEnroll();
+}
+
+/* ---------- setup: players ---------- */
+function renderPlayerInputs() {
+  var wrap = $("#player-inputs");
+  wrap.innerHTML = "";
+  state.names.forEach(function (name, i) {
+    var row = document.createElement("div");
+    row.className = "player-row";
+    var initial = (name.trim().charAt(0) || String(i + 1)).toUpperCase();
+    row.innerHTML =
+      '<span class="avatar" style="background:' + COLORS[i] + '">' + esc(initial) + '</span>' +
+      '<input type="text" maxlength="16" autocomplete="off" value="' + esc(name) + '" placeholder="' + esc(t().playerPh(i + 1)) + '" aria-label="' + esc(t().playerPh(i + 1)) + '">' +
+      '<button type="button" class="remove-btn" aria-label="' + esc(t().removePlayer) + '" ' + (state.names.length <= 2 ? "disabled" : "") + '>×</button>';
+    var input = row.querySelector("input");
+    input.addEventListener("input", function () {
+      state.names[i] = input.value;
+      row.querySelector(".avatar").textContent = (input.value.trim().charAt(0) || String(i + 1)).toUpperCase();
+    });
+    row.querySelector(".remove-btn").addEventListener("click", function () {
+      if (state.names.length <= 2) return;
+      state.names.splice(i, 1);
+      renderPlayerInputs();
+    });
+    wrap.appendChild(row);
+  });
+  $("#add-player").disabled = state.names.length >= 6;
+}
+
+/* ---------- round tags & scoreboard ---------- */
+function renderRoundTags() {
+  $all("[data-round-tag]").forEach(function (el) { el.textContent = t().round(state.round); });
+}
+
+function renderScoreboards() {
+  var max = state.players.reduce(function (m, p) { return Math.max(m, p.score); }, 0);
+  var html = '<div class="sb-head"><span>' + esc(t().scoreboard) + '</span><span>' + esc(t().round(state.round)) + '</span></div>';
+  state.players.forEach(function (p, i) {
+    var onFire = state.streakCount >= 2 && state.streakPlayer === i;
+    html += '<div class="sb-row">' +
+      '<span class="avatar" style="background:' + p.color + '">' + esc(p.name.charAt(0).toUpperCase()) + '</span>' +
+      '<span class="sb-name-wrap">' +
+        (onFire ? '<span class="streak-crown" aria-hidden="true">👑</span>' : "") +
+        '<span class="sb-name">' + esc(p.name) + '</span>' +
+      '</span>' +
+      (max > 0 && p.score === max && !onFire ? CROWN_ICON : "") +
+      '<span class="sb-pts">' + p.score + '</span></div>';
+  });
+  $all("[data-scoreboard]").forEach(function (el) { el.innerHTML = html; });
+}
+
+/* ---------- timeout ---------- */
+function handleTimeout() {
+  if (state.roundOver || state.currentScreen !== "screen-letter" || state.modalOpen) return;
+  state.roundOver = true;
+  stopRoundTimer();
+  state.timerRemainingMs = 0;
+  updateTimerDisplay(0);
+  stopDetection();
+  if (state.letterTimer) { clearTimeout(state.letterTimer); state.letterTimer = null; }
+  state.streakPlayer = -1;
+  state.streakCount = 0;
+  state.pendingFire = null;
+  state.brokenStreak = null;
+  beep(660, 0.22);
+  beep(520, 0.24, 0.2);
+  beep(392, 0.42, 0.42);
+  buzz([140, 60, 220]);
+  $("#live").textContent = t().timeoutTitle + " " + t().timeoutText;
+
+  var screen = $("#screen-letter");
+  var el = $("#round-timer");
+  var rect = el.getBoundingClientRect();
+  screen.classList.add("time-up");
+  el.classList.add("timer-growing");
+  el.style.left = rect.left + "px";
+  el.style.top = rect.top + "px";
+  el.style.width = rect.width + "px";
+  el.style.height = rect.height + "px";
+  void el.offsetWidth;
+  el.style.left = "50%";
+  el.style.top = "42%";
+  el.style.transform = "translate(-50%,-50%) scale(2.7) rotate(-4deg)";
+
+  var reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  state.timeoutTransition = setTimeout(function () {
+    state.timeoutTransition = null;
+    renderScoreboards();
+    renderRoundTags();
+    show("screen-timeout");
+    resetRoundTimer();
+    var nextBtn = $("#timeout-next");
+    nextBtn.disabled = true;
+    setTimeout(function () { nextBtn.disabled = false; }, 600);
+  }, reduced ? 700 : 1850);
+}
+
+/* ---------- streak ("on fire") ---------- */
+function resetStreak() {
+  state.streakPlayer = -1;
+  state.streakCount = 0;
+  state.prevStreak = null;
+  state.pendingFire = null;
+  state.brokenStreak = null;
+  state.longestStreaks = [];
+  state.lastFireTextIdx = -1;
+  state.lastComebackTextIdx = -1;
+}
+
+function isStreakMilestone(n) {
+  return n === 2 || (n >= 5 && n % 5 === 0);
+}
+
+function pickMessage(list, lastIdx) {
+  if (list.length < 2) return 0;
+  var idx;
+  do { idx = Math.floor(Math.random() * list.length); } while (idx === lastIdx);
+  return idx;
+}
+
+function renderWinnerStreak() {
+  var onFire = state.lastWinner >= 0 && state.streakPlayer === state.lastWinner && state.streakCount >= 2;
+  $("#winner-crown").hidden = !onFire;
+  var pill = $("#streak-pill");
+  pill.hidden = !onFire;
+  if (onFire) pill.textContent = t().streakPill(state.streakCount);
+}
+
+function showFireOverlay() {
+  var msg = state.pendingFire;
+  state.pendingFire = null;
+  var p = msg ? state.players[msg.player] : state.players[state.streakPlayer];
+  if (!p) { advanceToNextRound(); return; }
+  var title, text;
+  if (msg && msg.kind === "comeback") {
+    var ci = pickMessage(t().comebackTexts, state.lastComebackTextIdx);
+    state.lastComebackTextIdx = ci;
+    title = t().comebackTitles[ci % t().comebackTitles.length](p.name);
+    text = t().comebackTexts[ci](p.name, msg.other, msg.target);
+  } else {
+    var count = msg ? msg.count : state.streakCount;
+    var fi = pickMessage(t().fireTexts, state.lastFireTextIdx);
+    state.lastFireTextIdx = fi;
+    title = t().fireTitles[fi % t().fireTitles.length](p.name);
+    text = t().fireTexts[fi](count);
+  }
+  $("#fire-title").textContent = title;
+  $("#fire-text").textContent = text;
+  var rain = $("#fire-rain");
+  rain.innerHTML = "";
+  for (var i = 0; i < 44; i++) {
+    var flame = document.createElement("span");
+    flame.textContent = "🔥";
+    flame.style.left = (Math.random() * 96) + "%";
+    flame.style.fontSize = (22 + Math.random() * 34) + "px";
+    flame.style.animationDuration = (1.9 + Math.random() * 1.7) + "s";
+    flame.style.animationDelay = (Math.random() * 0.9) + "s";
+    flame.style.setProperty("--drift", Math.round(-150 + Math.random() * 300) + "px");
+    flame.style.setProperty("--spin", Math.round(-170 + Math.random() * 340) + "deg");
+    rain.appendChild(flame);
+  }
+  $("#fire-overlay").hidden = false;
+  $("#live").textContent = title + " " + text;
+  beep(523, 0.14);
+  beep(659, 0.14, 0.11);
+  beep(784, 0.14, 0.22);
+  beep(1046, 0.3, 0.33);
+  buzz([60, 40, 60, 40, 140]);
+  $("#fire-go").focus();
+}
+
+function hideFireOverlay() {
+  $("#fire-overlay").hidden = true;
+  $("#fire-rain").innerHTML = "";
+}
+
+/* ---------- next round / end game ---------- */
+function advanceToNextRound() {
+  if (state.roundResetPending) {
+    state.round = 1;
+    state.roundResetPending = false;
+  } else {
+    state.round += 1;
+  }
+  renderRoundTags();
+  startCountdown();
+}
+
+function goNextRound() {
+  if (state.pendingFire && state.players[state.pendingFire.player]) {
+    showFireOverlay();
+    return;
+  }
+  state.pendingFire = null;
+  advanceToNextRound();
+}
+
+function clearLetterCompact() {
+  if (state.letterTimer) { clearTimeout(state.letterTimer); state.letterTimer = null; }
+  $("#screen-letter").classList.remove("compact");
+}
+
+function endGameToSetup() {
+  state.counting = false;
+  stopDetection();
+  clearLetterCompact();
+  if (state.timeoutTransition) { clearTimeout(state.timeoutTransition); state.timeoutTransition = null; }
+  resetRoundTimer();
+  state.roundOver = false;
+  state.lastWinner = -1;
+  state.lastRecognized = null;
+  resetStreak();
+  renderWinnerStreak();
+  state.faceDescriptors = [];
+  $("#undo-point").hidden = true;
+  state.modalOpen = false;
+  $("#end-modal").hidden = true;
+  closeTimeModal();
+  hideFireOverlay();
+  stopCamera(false);
+  show("screen-setup");
+}
+
+function openEndModal() {
+  if (state.modalOpen) return;
+  state.modalReturnScreen = state.currentScreen;
+  state.modalTimerWasRunning = state.currentScreen === "screen-letter" ? stopRoundTimer() : false;
+  state.modalOpen = true;
+  $("#end-modal").hidden = false;
+  beep(660, 0.12);
+  $("#end-one-more").focus();
+}
+
+function closeEndModalResume() {
+  $("#end-modal").hidden = true;
+  state.modalOpen = false;
+  if (state.modalReturnScreen === "screen-letter" && state.modalTimerWasRunning &&
+      !state.roundOver && !state.recognizedPending) {
+    resumeRoundTimer();
+  }
+  state.modalTimerWasRunning = false;
+}
+
+/* ---------- game flow ---------- */
+function startCountdown() {
+  if (state.counting) return;
+  state.counting = true;
+  stopDetection();
+  clearLetterCompact();
+  resetRoundTimer();
+  state.roundOver = false;
+  keepAwake();
+  show("screen-count");
+  var num = $("#count-num");
+  var n = 3;
+  function tick() {
+    num.textContent = n;
+    num.classList.remove("pop");
+    void num.offsetWidth;
+    num.classList.add("pop");
+    $("#live").textContent = n;
+    beep(n === 1 ? 740 : 560, 0.16);
+    buzz(35);
+    if (n === 1) {
+      setTimeout(showLetter, 1000);
+    } else {
+      n--;
+      setTimeout(tick, 1000);
+    }
+  }
+  tick();
+}
+
+function showLetter() {
+  state.counting = false;
+  var letter;
+  do { letter = LETTERS.charAt(Math.floor(Math.random() * 26)); }
+  while (letter === state.lastLetter);
+  state.lastLetter = letter;
+  state.currentLetter = letter;
+  clearLetterCompact();
+
+  var el = $("#the-letter");
+  el.textContent = letter;
+  var colorIdx;
+  do { colorIdx = Math.floor(Math.random() * LETTER_COLORS.length); }
+  while (colorIdx === state.lastLetterColorIdx);
+  state.lastLetterColorIdx = colorIdx;
+  el.style.setProperty("--letter-color", LETTER_COLORS[colorIdx][0]);
+  el.style.setProperty("--letter-shadow", LETTER_COLORS[colorIdx][1]);
+
+  var hard = HARD_LETTERS.indexOf(letter) >= 0;
+  el.classList.toggle("is-hard", hard);
+  el.parentNode.classList.toggle("is-hard", hard);
+  var badge = $("#hard-badge");
+  badge.textContent = t().hardBadge;
+  badge.hidden = !hard;
+  el.classList.remove("letter-pop");
+  void el.offsetWidth;
+  el.classList.add("letter-pop");
+  $("#find-text").textContent = t().findText(letter);
+  $("#live").textContent = letter;
+  state.ignoreKeys = {};
+  renderRoundTags();
+  renderWinnerGrid();
+  show("screen-letter");
+  state.roundOver = false;
+  startRoundTimer();
+  startDetection();
+  beep(1046, 0.22);
+  beep(1318, 0.3, 0.12);
+  buzz([70, 40, 140]);
+
+  state.letterTimer = setTimeout(function () {
+    state.letterTimer = null;
+    if (state.currentScreen !== "screen-letter") return;
+    $("#screen-letter").classList.add("compact");
+    $("#find-text").textContent = t().showText(state.currentLetter);
+  }, 2600);
+}
+
+function renderWinnerGrid() {
+  var grid = $("#winner-grid");
+  grid.innerHTML = "";
+  state.players.forEach(function (p, i) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "player-btn";
+    var onFire = state.streakCount >= 2 && state.streakPlayer === i;
+    btn.innerHTML =
+      '<span class="avatar" style="background:' + p.color + '">' + esc(p.name.charAt(0).toUpperCase()) + '</span>' +
+      '<span class="btn-name-wrap">' +
+        (onFire ? '<span class="streak-crown" aria-hidden="true">👑</span>' : "") +
+        '<span class="pname">' + esc(p.name) + '</span>' +
+      '</span>';
+    btn.addEventListener("click", function () { declareWinner(i); });
+    grid.appendChild(btn);
+  });
+}
+
+function declareWinner(i, recognized) {
+  if (state.roundOver || state.modalOpen || state.currentScreen !== "screen-letter") return;
+  state.roundOver = true;
+  stopRoundTimer();
+  if (state.letterTimer) { clearTimeout(state.letterTimer); state.letterTimer = null; }
+  recognized = recognized || state.recognizedPending;
+  state.detectRun++;
+  state.recognizedPending = null;
+  $("#winner-grid").classList.remove("needs-name");
+  hideBanner();
+
+  state.lastPoints = HARD_LETTERS.indexOf(state.currentLetter) >= 0 ? 2 : 1;
+  state.players[i].score += state.lastPoints;
+  state.lastWinner = i;
+  $("#plus-points").textContent = t().pointsLabel(state.lastPoints);
+
+  state.prevStreak = {
+    player: state.streakPlayer,
+    count: state.streakCount,
+    pending: state.pendingFire,
+    broken: state.brokenStreak,
+    longest: state.longestStreaks.slice(),
+    points: state.lastPoints
+  };
+  if (state.streakPlayer === i) {
+    state.streakCount += 1;
+  } else {
+    if (state.streakPlayer >= 0 && state.streakCount >= 2) {
+      state.brokenStreak = { player: state.streakPlayer, count: state.streakCount };
+    }
+    state.streakPlayer = i;
+    state.streakCount = 1;
+  }
+  state.longestStreaks[i] = Math.max(state.longestStreaks[i] || 0, state.streakCount);
+  state.pendingFire = null;
+  if (isStreakMilestone(state.streakCount)) {
+    if (state.streakCount === 2 && state.brokenStreak && state.brokenStreak.player !== i &&
+        state.players[state.brokenStreak.player]) {
+      state.pendingFire = {
+        kind: "comeback",
+        player: i,
+        count: state.streakCount,
+        other: state.players[state.brokenStreak.player].name,
+        target: Math.max(state.brokenStreak.count, state.longestStreaks[state.brokenStreak.player] || 0)
+      };
+    } else {
+      state.pendingFire = { kind: "milestone", player: i, count: state.streakCount };
+    }
+  }
+  renderWinnerStreak();
+  state.lastRecognized = recognized || null;
+  $("#undo-point").hidden = false;
+  $("#winner-name").textContent = state.players[i].name;
+  var pill = $("#recognized-pill");
+  if (recognized) {
+    pill.textContent = t().recognizedPill(recognized.word, state.currentLetter);
+    pill.hidden = false;
+    $("#winner-sub").textContent = t().winnerTextRecognized;
+  } else {
+    pill.hidden = true;
+    $("#winner-sub").textContent = t().winnerText;
+  }
+  renderScoreboards();
+  show("screen-winner");
+
+  var nextBtn = $("#next-round");
+  nextBtn.disabled = true;
+  setTimeout(function () { nextBtn.disabled = false; }, 700);
+  confettiBurst();
+  beep(784, 0.16);
+  beep(988, 0.16, 0.13);
+  beep(1175, 0.16, 0.26);
+  beep(1568, 0.34, 0.39);
+  buzz([60, 40, 60, 40, 160]);
+}
+
+function confettiBurst() {
+  var wrap = $("#confetti");
+  wrap.innerHTML = "";
+  var cols = ["#ff2e88", "#ff8a3d", "#ffd93d", "#2fd4c4", "#ffffff", "#7b61ff"];
+  for (var i = 0; i < 70; i++) {
+    var piece = document.createElement("i");
+    piece.style.left = (Math.random() * 100) + "%";
+    piece.style.background = cols[i % cols.length];
+    piece.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+    piece.style.animationDelay = (Math.random() * 0.5) + "s";
+    piece.style.transform = "rotate(" + (Math.random() * 180) + "deg)";
+    if (i % 3 === 0) piece.style.borderRadius = "50%";
+    wrap.appendChild(piece);
+  }
+}
+
+/* ---------- wire all modules & event listeners ---------- */
+export function initApp() {
+  initBgLetters();
+  initAudio();
+  initCamera();
+  initTimePicker();
+  initEnroll();
+
+  setCameraHooks({
+    onCamStarted: function () {
+      if (state.currentScreen === "screen-letter" && !state.recognizedPending) startDetection();
+      else if (state.currentScreen === "screen-enroll") renderEnroll();
+    },
+    onCamFailed: function () {
+      if (state.currentScreen === "screen-letter" && !state.recognizedPending) {
+        setBanner("", "camoff");
+      }
+    },
+    onCamStarting: function () {
+      if (state.currentScreen === "screen-letter" && !state.recognizedPending) {
+        setBanner("searching", "camstarting");
+      }
+    }
+  });
+
+  setTimerHooks({
+    onTimeout: handleTimeout
+  });
+
+  setRecognitionHooks({
+    onDeclareWinner: declareWinner,
+    onShowScreen: show,
+    onAfterEnroll: function () {
+      renderScoreboards();
+      renderRoundTags();
+      show("screen-tap");
+    }
+  });
+
+  $("#lang-de").addEventListener("click", function () { state.lang = "de"; applyLang(); });
+  $("#lang-en").addEventListener("click", function () { state.lang = "en"; applyLang(); });
+
+  $("#add-player").addEventListener("click", function () {
+    if (state.names.length >= 6) return;
+    state.names.push("");
+    renderPlayerInputs();
+    var inputs = $all("#player-inputs input");
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+
+  $("#fire-go").addEventListener("click", function () {
+    hideFireOverlay();
+    advanceToNextRound();
+  });
+
+  $("#end-pause").addEventListener("click", function () {
+    $("#end-modal").hidden = true;
+    state.modalOpen = false;
+    state.modalTimerWasRunning = false;
+    endGameToSetup();
+  });
+
+  $("#end-one-more").addEventListener("click", function () {
+    var from = state.modalReturnScreen;
+    var wasRunning = state.modalTimerWasRunning;
+    $("#end-modal").hidden = true;
+    state.modalOpen = false;
+    state.modalTimerWasRunning = false;
+    beep(880, 0.14);
+    beep(1175, 0.18, 0.1);
+    if (from === "screen-winner" || from === "screen-timeout") {
+      goNextRound();
+    } else if (from === "screen-tap") {
+      startCountdown();
+    } else if (from === "screen-letter" && wasRunning && !state.roundOver && !state.recognizedPending) {
+      resumeRoundTimer();
+    }
+  });
+
+  $("#end-modal").addEventListener("click", function (e) {
+    if (e.target === this) closeEndModalResume();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && state.modalOpen) closeEndModalResume();
+    else if (e.key === "Escape" && state.timeModalOpen) closeTimeModal();
+  });
+
+  $("#start-game").addEventListener("click", function () {
+    if (state.searchTimeChoice === "custom") {
+      var typed = document.querySelector(".time-picker .custom-seconds");
+      if (typed) state.customSeconds = clampCustomSeconds(parseInt(typed.value, 10));
+    }
+    syncTimePickers(null);
+    var seen = {};
+    state.players = state.names.map(function (name, i) {
+      var label = name.trim() || t().playerPh(i + 1);
+      if (seen[label.toLowerCase()]) label = label + " " + (i + 1);
+      seen[label.toLowerCase()] = true;
+      return { name: label, score: 0, color: COLORS[i] };
+    });
+    state.round = 1;
+    state.lastLetter = "";
+    state.currentLetter = "";
+    state.lastWinner = -1;
+    state.roundResetPending = false;
+    state.roundOver = false;
+    resetStreak();
+    resetRoundTimer();
+    renderWinnerStreak();
+    state.faceDescriptors = state.players.map(function () { return null; });
+    state.ignoreKeys = {};
+    state.lastRecognized = null;
+    stopDetection();
+    loadAI();
+    $("#undo-point").hidden = true;
+    clearLetterCompact();
+    renderScoreboards();
+    renderRoundTags();
+    beep(660, 0.12);
+    beep(880, 0.16, 0.1);
+    show("screen-ready");
+  });
+
+  $("#ready-btn").addEventListener("click", function () {
+    var btn = $("#ready-btn");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = t().camStarting;
+    keepAwake();
+    beep(880, 0.14);
+    var timeout = new Promise(function (resolve) {
+      setTimeout(function () { resolve(false); }, 10000);
+    });
+    Promise.race([startCamera(), timeout]).then(function () {
+      btn.disabled = false;
+      btn.textContent = t().readyBtn;
+      renderScoreboards();
+      renderRoundTags();
+      if (camLive()) startEnroll();
+      else show("screen-tap");
+    });
+  });
+
+  $("#tap-zone").addEventListener("click", startCountdown);
+
+  $("#undo-point").addEventListener("click", function () {
+    if (state.lastWinner < 0) return;
+    state.players[state.lastWinner].score =
+      Math.max(0, state.players[state.lastWinner].score - state.lastPoints);
+    state.lastWinner = -1;
+    if (state.prevStreak) {
+      state.streakPlayer = state.prevStreak.player;
+      state.streakCount = state.prevStreak.count;
+      state.pendingFire = state.prevStreak.pending;
+      state.brokenStreak = state.prevStreak.broken;
+      state.longestStreaks = state.prevStreak.longest;
+      state.prevStreak = null;
+    } else {
+      resetStreak();
+    }
+    renderWinnerStreak();
+    $("#undo-point").hidden = true;
+    if (state.lastRecognized) {
+      var until = Date.now() + 10000;
+      state.ignoreKeys[state.lastRecognized.word.toLowerCase()] = until;
+      if (state.lastRecognized.classKey) state.ignoreKeys[state.lastRecognized.classKey] = until;
+      state.lastRecognized = null;
+    }
+    $("#screen-letter").classList.add("compact");
+    $("#find-text").textContent = t().showText(state.currentLetter);
+    renderScoreboards();
+    renderWinnerGrid();
+    show("screen-letter");
+    state.roundOver = false;
+    resumeRoundTimer();
+    startDetection();
+    beep(440, 0.16);
+  });
+
+  $("#next-round").addEventListener("click", goNextRound);
+  $("#timeout-next").addEventListener("click", goNextRound);
+  $("#skip-letter").addEventListener("click", startCountdown);
+
+  $all("[data-action]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var action = btn.getAttribute("data-action");
+      if (action === "back-setup") {
+        endGameToSetup();
+      } else if (action === "end-game") {
+        openEndModal();
+      } else if (action === "reset-scores") {
+        state.players.forEach(function (p) { p.score = 0; });
+        state.lastWinner = -1;
+        resetStreak();
+        renderWinnerStreak();
+        $("#undo-point").hidden = true;
+        state.round = 1;
+        state.roundResetPending = state.currentScreen === "screen-winner" ||
+          state.currentScreen === "screen-timeout";
+        renderScoreboards();
+        renderRoundTags();
+        beep(520, 0.12);
+      }
+    });
+  });
+
+  applyLang();
+}

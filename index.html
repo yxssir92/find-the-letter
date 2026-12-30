@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Find the Letter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="bg-letters" aria-hidden="true" id="bgLetters"></div>
+<video id="cam" autoplay playsinline webkit-playsinline muted aria-hidden="true"></video>
+<div class="cam-shade" aria-hidden="true"></div>
+<button type="button" class="cam-status is-off" id="cam-status" aria-live="polite">
+  <span class="dot" aria-hidden="true"></span><span id="cam-status-text"></span>
+</button>
+<button type="button" class="icon-btn flip-btn" id="flip-cam" aria-label="Kamera wechseln">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a8 8 0 0 1 13.6-3.2L20 7M20 16a8 8 0 0 1-13.6 3.2L4 17"/><path d="M20 3v4h-4M4 21v-4h4"/></svg>
+</button>
+<div class="cam-error" id="cam-error" role="alert">
+  <p class="cam-error-title" id="cam-error-title"></p>
+  <p class="cam-error-text" id="cam-error-text"></p>
+  <p class="cam-error-tech" id="cam-error-tech" hidden></p>
+  <button type="button" class="cam-retry" id="cam-retry"></button>
+  <button type="button" class="cam-dismiss" id="cam-dismiss"></button>
+</div>
+
+<main class="app">
+
+  <!-- ============ SETUP ============ -->
+  <section class="screen active" id="screen-setup">
+    <div class="topbar">
+      <div class="lang-toggle" role="group" aria-label="Language / Sprache">
+        <button type="button" id="lang-de" class="on">DE</button>
+        <button type="button" id="lang-en">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="sound-btn" aria-label="Sound an/aus"></button>
+    </div>
+
+    <div class="logo">
+      <div class="tiles" aria-hidden="true">
+        <span class="tile">F</span><span class="tile">I</span><span class="tile">N</span><span class="tile">D</span>
+      </div>
+      <h1>Find the<br>Letter</h1>
+      <p class="tagline" data-i18n="tagline"></p>
+    </div>
+
+    <div class="card">
+      <div class="steps">
+        <div class="step"><div class="num">1</div><p data-i18n="step1"></p></div>
+        <div class="step"><div class="num">2</div><p id="step2-text"></p></div>
+        <div class="step"><div class="num">3</div><p data-i18n="step3"></p></div>
+      </div>
+
+      <p class="section-label" data-i18n="players"></p>
+      <div id="player-inputs"></div>
+      <button type="button" class="add-btn" id="add-player"></button>
+      <p class="hint" data-i18n="playersHint"></p>
+
+      <div class="time-section">
+        <p class="section-label" data-i18n="searchTime"></p>
+        <p class="time-hint" data-i18n="searchTimeHint"></p>
+        <div class="time-picker"></div>
+      </div>
+    </div>
+
+    <button type="button" class="big-btn" id="start-game"></button>
+  </section>
+
+  <!-- ============ READY ============ -->
+  <section class="screen" id="screen-ready">
+    <div class="center-wrap">
+      <div class="phone-art" aria-hidden="true">
+        <div class="phone"></div>
+        <div class="screen-in">A</div>
+        <div class="base"></div>
+      </div>
+      <h2 class="big-title" data-i18n="readyTitle"></h2>
+      <p class="big-sub" data-i18n="readyText"></p>
+    </div>
+    <button type="button" class="big-btn" id="ready-btn"></button>
+    <button type="button" class="ghost-btn" data-action="back-setup" data-i18n="back"></button>
+  </section>
+
+  <!-- ============ FACE ENROLLMENT ============ -->
+  <section class="screen" id="screen-enroll">
+    <div class="center-wrap">
+      <h2 class="big-title" data-i18n="enrollTitle"></h2>
+      <p class="big-sub" data-i18n="enrollText"></p>
+      <div class="enroll-spacer" aria-hidden="true"></div>
+      <div class="enroll-card">
+        <div class="avatar" id="enroll-avatar">1</div>
+        <div class="enroll-name" id="enroll-name"></div>
+        <p class="enroll-progress" id="enroll-progress"></p>
+        <p class="enroll-status" id="enroll-status" aria-live="polite"></p>
+      </div>
+      <p class="enroll-privacy" data-i18n="enrollPrivacy"></p>
+    </div>
+    <button type="button" class="big-btn" id="enroll-capture"></button>
+    <div class="row-links">
+      <button type="button" class="ghost-btn" id="enroll-skip-player" data-i18n="enrollSkipPlayer"></button>
+      <button type="button" class="ghost-btn" id="enroll-skip-all" data-i18n="enrollSkipAll"></button>
+    </div>
+  </section>
+
+  <!-- ============ TAP TO START ============ -->
+  <section class="screen" id="screen-tap">
+    <div class="round-tag" data-round-tag></div>
+    <button type="button" class="tap-zone" id="tap-zone">
+      <span class="tap-circle" aria-hidden="true">
+        <span class="pulse-ring"></span><span class="pulse-ring r2"></span>
+        <span class="tap-core" data-i18n="tapCore"></span>
+      </span>
+      <span class="big-title" data-i18n="tapTitle"></span>
+      <span class="big-sub" data-i18n="tapText"></span>
+    </button>
+    <p class="cam-note" id="cam-note" hidden></p>
+    <div class="scoreboard" data-scoreboard></div>
+    <div class="row-links">
+      <button type="button" class="ghost-btn change-time-btn"></button>
+      <button type="button" class="ghost-btn" data-action="reset-scores" data-i18n="resetScores"></button>
+      <button type="button" class="ghost-btn" data-action="end-game" data-i18n="endGame"></button>
+    </div>
+  </section>
+
+  <!-- ============ COUNTDOWN ============ -->
+  <section class="screen" id="screen-count">
+    <div class="center-wrap">
+      <div class="count-circle" id="count-num" aria-live="assertive">3</div>
+      <p class="big-sub" data-i18n="countText" style="margin-top:28px"></p>
+    </div>
+  </section>
+
+  <!-- ============ LETTER ============ -->
+  <section class="screen" id="screen-letter">
+    <div class="round-tag" data-round-tag></div>
+    <p class="letter-kicker" data-i18n="letterKicker"></p>
+    <div class="letter-stage">
+      <div class="letter-wrap">
+        <div class="letter-halo" aria-hidden="true"></div>
+        <div class="the-letter" id="the-letter" aria-live="assertive">A</div>
+      </div>
+      <div class="round-timer" id="round-timer" role="timer">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="timer-track" cx="50" cy="50" r="45"></circle>
+          <circle class="timer-progress" id="timer-progress" cx="50" cy="50" r="45"></circle>
+        </svg>
+        <span class="timer-num" id="timer-num">1:00</span>
+        <span class="timer-unit" id="timer-unit"></span>
+      </div>
+    </div>
+    <div class="hard-badge" id="hard-badge" hidden></div>
+    <p class="find-text" id="find-text"></p>
+    <div class="show-frame" aria-hidden="true"><span data-i18n="showFrame"></span></div>
+    <div class="detect-banner" id="detect-banner" role="status">
+      <span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg></span>
+      <span id="detect-text"></span>
+      <button type="button" class="detect-retry" id="detect-retry" hidden></button>
+    </div>
+    <p class="fallback-label" data-i18n="fallbackLabel"></p>
+    <div class="winner-grid" id="winner-grid"></div>
+    <div class="row-links">
+      <button type="button" class="ghost-btn" id="skip-letter" data-i18n="skipLetter"></button>
+      <button type="button" class="ghost-btn" data-action="end-game" data-i18n="endGame"></button>
+    </div>
+  </section>
+
+  <!-- ============ WINNER ============ -->
+  <section class="screen" id="screen-winner">
+    <div class="winner-wrap">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="trophy" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="#ffb800"/><path d="M7 5H4.5A2.5 2.5 0 0 0 7 10M17 5h2.5A2.5 2.5 0 0 1 17 10" stroke="#e8a100" stroke-width="2" stroke-linecap="round"/><path d="M12 14v3M8.5 20h7M10 17h4l.6 3H9.4L10 17Z" fill="#e8a100"/><path d="m12 6.2.9 1.8 2 .3-1.45 1.4.35 2L12 10.8l-1.8.9.35-2L9.1 8.3l2-.3L12 6.2Z" fill="#fff"/></svg>
+      </div>
+      <div class="winner-crown" id="winner-crown" aria-hidden="true" hidden>👑</div>
+      <p class="letter-kicker" data-i18n="winnerKicker"></p>
+      <h2 class="winner-name" id="winner-name"></h2>
+      <div class="plus-one" id="plus-points">+1 Punkt</div>
+      <div class="streak-pill" id="streak-pill" hidden></div>
+      <div class="recognized-pill" id="recognized-pill" hidden></div>
+      <p class="winner-sub" id="winner-sub" data-i18n="winnerText"></p>
+      <div class="scoreboard" data-scoreboard></div>
+    </div>
+    <button type="button" class="big-btn" id="next-round"></button>
+    <div class="row-links">
+      <button type="button" class="ghost-btn" id="undo-point" data-i18n="undoPoint" hidden></button>
+      <button type="button" class="ghost-btn change-time-btn"></button>
+      <button type="button" class="ghost-btn" data-action="reset-scores" data-i18n="resetScores"></button>
+      <button type="button" class="ghost-btn" data-action="end-game" data-i18n="endGame"></button>
+    </div>
+  </section>
+
+  <!-- ============ TIME UP ============ -->
+  <section class="screen" id="screen-timeout">
+    <div class="winner-wrap">
+      <div class="trophy timeout-clock" aria-hidden="true">⏰</div>
+      <p class="letter-kicker" data-i18n="timeoutKicker"></p>
+      <h2 class="winner-name" data-i18n="timeoutTitle"></h2>
+      <p class="winner-sub" data-i18n="timeoutText"></p>
+      <div class="scoreboard" data-scoreboard></div>
+    </div>
+    <button type="button" class="big-btn" id="timeout-next"></button>
+    <div class="row-links">
+      <button type="button" class="ghost-btn change-time-btn"></button>
+      <button type="button" class="ghost-btn" data-action="reset-scores" data-i18n="resetScores"></button>
+      <button type="button" class="ghost-btn" data-action="end-game" data-i18n="endGame"></button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ END-GAME CHECK ============ -->
+<div class="modal-backdrop" id="end-modal" hidden role="dialog" aria-modal="true" aria-labelledby="end-modal-title">
+  <div class="modal-card">
+    <div class="modal-emoji" aria-hidden="true">🥺</div>
+    <h2 class="modal-title" id="end-modal-title" data-i18n="endModalTitle"></h2>
+    <p class="modal-text" data-i18n="endModalText"></p>
+    <div class="modal-actions">
+      <button type="button" class="pause-btn" id="end-pause" data-i18n="endPause"></button>
+      <button type="button" class="one-more-btn" id="end-one-more" data-i18n="oneMore"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CHANGE SEARCH TIME ============ -->
+<div class="modal-backdrop" id="time-modal" hidden role="dialog" aria-modal="true" aria-labelledby="time-modal-title">
+  <div class="modal-card time-modal-card">
+    <div class="modal-emoji" aria-hidden="true">⏱️</div>
+    <h2 class="modal-title" id="time-modal-title" data-i18n="timeModalTitle"></h2>
+    <p class="modal-text" data-i18n="timeModalText"></p>
+    <div class="time-picker"></div>
+    <button type="button" class="big-btn" id="time-modal-done" data-i18n="done"></button>
+  </div>
+</div>
+
+<!-- ============ ON FIRE ============ -->
+<div class="fire-backdrop" id="fire-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="fire-title">
+  <div class="fire-rain" id="fire-rain" aria-hidden="true"></div>
+  <div class="fire-card">
+    <div class="fire-crown" aria-hidden="true">👑</div>
+    <h2 class="fire-title" id="fire-title"></h2>
+    <p class="fire-text" id="fire-text"></p>
+    <button type="button" class="big-btn fire-btn" id="fire-go" data-i18n="fireGo"></button>
+  </div>
+</div>
+<p class="sr-only" aria-live="polite" id="live"></p>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
