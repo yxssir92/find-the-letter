@@ -220,8 +220,22 @@
   .time-modal-card .modal-text{text-align:center}
   .time-modal-card .time-picker{margin-top:18px}
 
-  /* ---------- setup option toggle chip ---------- */
-  .options-section{margin-top:14px}
+  /* ---------- setup goal picker & option toggle chips ---------- */
+  .goal-section{margin-top:16px}
+  .goal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .goal-option{
+    min-height:48px;border:3px solid #f3d7ec;cursor:pointer;
+    background:#fff0f7;color:#5b2a63;border-radius:16px;padding:8px 6px;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:15px;line-height:1.15;
+    box-shadow:0 4px 0 #ecc7dd;transition:transform .08s ease,box-shadow .08s ease;
+  }
+  .goal-option:active{transform:translateY(3px);box-shadow:0 1px 0 #ecc7dd}
+  .goal-option.on{
+    background:linear-gradient(92deg,#ff2e88 0%,#ff6a3d 100%);
+    border-color:transparent;color:#fff;
+    box-shadow:0 5px 0 #b81d63,0 8px 16px rgba(140,0,80,.28);
+  }
+  .options-section{margin-top:14px;display:flex;flex-direction:column;gap:8px}
   .toggle-chip{
     width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
     border:3px solid #f3d7ec;background:#fff7fb;color:#2b1035;border-radius:18px;
@@ -582,6 +596,12 @@
     font-family:"Fredoka",sans-serif;font-weight:700;font-size:22px;padding:8px 22px;
     box-shadow:0 6px 0 rgba(90,0,70,.3);animation:letterPop .5s cubic-bezier(.2,1.6,.4,1) both;
   }
+  .find-time-pill{
+    align-self:center;margin-top:10px;background:rgba(43,16,53,.72);color:#fff7c2;
+    border:2px solid rgba(255,236,139,.65);border-radius:999px;
+    font-family:"Nunito",sans-serif;font-weight:900;font-size:15px;padding:6px 16px;
+    backdrop-filter:blur(4px);
+  }
   .winner-sub{color:#ffe9f5;font-weight:800;text-align:center;font-size:16px;margin:16px 10px 0;line-height:1.45}
   /* With the camera live, keep the winner screen's middle free for the object */
   body.cam-visible .winner-wrap{justify-content:flex-start}
@@ -647,6 +667,69 @@
   .enroll-privacy{color:#e9c8e4;font-weight:700;font-size:13px;line-height:1.4;margin:14px 6px 0;text-align:center;text-shadow:0 2px 8px rgba(90,0,70,.6)}
   body.cam-visible #screen-enroll .big-sub{background:rgba(43,16,53,.55);border-radius:18px;padding:10px 14px}
   body.cam-visible .enroll-privacy{background:rgba(43,16,53,.55);border-radius:14px;padding:8px 12px}
+
+  /* ---------- podium & match summary ---------- */
+  .podium-wrap{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:6px}
+  .podium-stage{
+    display:flex;align-items:flex-end;justify-content:center;gap:10px;
+    margin:18px 0 14px;padding:0 4px;
+  }
+  .podium-col{
+    flex:1;max-width:165px;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;
+  }
+  .podium-medal{font-size:32px;line-height:1;margin-bottom:4px}
+  .podium-col.place-1 .podium-medal{font-size:40px}
+  .podium-col .avatar{width:48px;height:48px;font-size:20px;margin-bottom:6px;border:3px solid #fff}
+  .podium-col.place-1 .avatar{width:58px;height:58px;font-size:24px}
+  .podium-name{
+    color:#fff;font-family:"Fredoka",sans-serif;font-weight:700;font-size:17px;line-height:1.15;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    margin-bottom:8px;text-shadow:0 2px 6px rgba(90,0,70,.45);
+  }
+  .podium-bar{
+    width:100%;border-radius:18px 18px 10px 10px;display:grid;place-items:center;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:28px;color:#5c4300;
+    box-shadow:0 8px 0 rgba(90,0,70,.28);
+  }
+  .podium-col.place-1 .podium-bar{height:108px;background:linear-gradient(180deg,#fff7c2,#ffd93d)}
+  .podium-col.place-2 .podium-bar{height:80px;background:linear-gradient(180deg,#f5f7ff,#d7dff2);color:#3a4664}
+  .podium-col.place-3 .podium-bar{height:62px;background:linear-gradient(180deg,#ffe4cc,#f3b27a);color:#6e3608}
+  .podium-rest{
+    background:rgba(255,255,255,.92);border-radius:20px;padding:10px 14px;margin-bottom:14px;
+    box-shadow:0 6px 0 rgba(90,0,70,.2);
+  }
+  .podium-rest-row{display:flex;align-items:center;gap:10px;padding:5px 0;font-weight:900;font-size:16px}
+  .podium-rest-row .avatar{width:32px;height:32px;font-size:14px}
+  .podium-rank{width:22px;font-family:"Fredoka",sans-serif;font-weight:700;color:#8a4b8f}
+  .podium-rest-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:4px 0 14px}
+  .stat-card{
+    background:rgba(255,255,255,.95);border-radius:20px;padding:12px 10px;text-align:center;
+    box-shadow:0 6px 0 rgba(90,0,70,.22);
+  }
+  .stat-label{font-weight:900;font-size:12px;color:#8a4b8f;text-transform:uppercase;letter-spacing:.3px}
+  .stat-val{font-family:"Fredoka",sans-serif;font-weight:700;font-size:22px;color:#2b1035;margin-top:4px;line-height:1.1}
+  .stat-sub{font-weight:800;font-size:13px;color:#5b2a63;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gallery-section{
+    background:rgba(43,16,53,.32);border:2px solid rgba(255,255,255,.35);border-radius:22px;
+    padding:14px;margin-bottom:8px;
+  }
+  .gallery-title{font-family:"Fredoka",sans-serif;font-weight:700;font-size:18px;color:#fff;margin:0 0 10px;text-align:center}
+  .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .gallery-card{
+    margin:0;background:#fff;border-radius:16px;overflow:hidden;
+    box-shadow:0 6px 14px rgba(60,0,70,.28);
+  }
+  .gallery-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#1a0b24}
+  .gallery-card figcaption{display:flex;align-items:center;gap:8px;padding:8px 9px}
+  .gallery-badge{
+    width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;
+    color:#fff;font-family:"Fredoka",sans-serif;font-weight:700;font-size:16px;
+  }
+  .gallery-meta{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+  .gallery-meta strong{font-size:13px;color:#2b1035;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gallery-meta span{font-size:11px;font-weight:800;color:#8a4b8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gallery-privacy{color:#ffe3f2;font-weight:700;font-size:12px;text-align:center;margin:10px 0 0;opacity:.9}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   [hidden]{display:none!important}
   @media (min-width:700px){

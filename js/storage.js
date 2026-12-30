@@ -24,6 +24,12 @@ export function loadPrefs() {
     if (typeof data.skipVeryHard === "boolean") {
       state.skipVeryHard = data.skipVeryHard;
     }
+    if (data.goalScore === 0 || data.goalScore === 5 || data.goalScore === 10) {
+      state.goalScore = data.goalScore;
+    }
+    if (typeof data.snapshotsOn === "boolean") {
+      state.snapshotsOn = data.snapshotsOn;
+    }
     if (Array.isArray(data.names)) {
       var clean = data.names
         .slice(0, 6)
@@ -53,6 +59,8 @@ export function savePrefs() {
       soundOn: state.soundOn,
       voiceOn: state.voiceOn,
       skipVeryHard: state.skipVeryHard,
+      goalScore: state.goalScore,
+      snapshotsOn: state.snapshotsOn,
       names: state.names,
       searchTimeChoice: state.searchTimeChoice,
       customSeconds: state.customSeconds

@@ -71,11 +71,27 @@
         <div class="time-picker"></div>
       </div>
 
+      <div class="goal-section">
+        <p class="section-label" data-i18n="goalTitle"></p>
+        <div class="goal-grid" role="group" aria-label="Spielziel">
+          <button type="button" class="goal-option" data-goal="0" aria-pressed="true"></button>
+          <button type="button" class="goal-option" data-goal="5" aria-pressed="false"></button>
+          <button type="button" class="goal-option" data-goal="10" aria-pressed="false"></button>
+        </div>
+      </div>
+
       <div class="options-section">
         <button type="button" class="toggle-chip" id="skip-hard-toggle" aria-pressed="false">
           <span class="toggle-chip-main">
             <span class="toggle-chip-title" data-i18n="skipHardTitle"></span>
             <span class="toggle-chip-sub" data-i18n="skipHardHint"></span>
+          </span>
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="toggle-chip" id="snapshots-toggle" aria-pressed="true">
+          <span class="toggle-chip-main">
+            <span class="toggle-chip-title" data-i18n="snapshotsTitle"></span>
+            <span class="toggle-chip-sub" data-i18n="snapshotsHint"></span>
           </span>
           <span class="toggle-switch" aria-hidden="true"></span>
         </button>
@@ -194,6 +210,7 @@
       <p class="letter-kicker" data-i18n="winnerKicker"></p>
       <h2 class="winner-name" id="winner-name"></h2>
       <div class="plus-one" id="plus-points">+1 Punkt</div>
+      <div class="find-time-pill" id="find-time-pill" hidden></div>
       <div class="streak-pill" id="streak-pill" hidden></div>
       <div class="recognized-pill" id="recognized-pill" hidden></div>
       <p class="winner-sub" id="winner-sub" data-i18n="winnerText"></p>
@@ -223,6 +240,25 @@
       <button type="button" class="ghost-btn" data-action="reset-scores" data-i18n="resetScores"></button>
       <button type="button" class="ghost-btn" data-action="end-game" data-i18n="endGame"></button>
     </div>
+  </section>
+
+  <!-- ============ PODIUM ============ -->
+  <section class="screen" id="screen-podium">
+    <div class="podium-wrap">
+      <div class="confetti" id="podium-confetti" aria-hidden="true"></div>
+      <p class="letter-kicker" data-i18n="podiumKicker"></p>
+      <h2 class="winner-name" id="podium-title"></h2>
+      <div class="podium-stage" id="podium-stage"></div>
+      <div class="podium-rest" id="podium-rest" hidden></div>
+      <div class="stats-grid" id="podium-stats"></div>
+      <div class="gallery-section" id="podium-gallery-section" hidden>
+        <p class="gallery-title" data-i18n="galleryTitle"></p>
+        <div class="gallery-grid" id="podium-gallery"></div>
+        <p class="gallery-privacy" data-i18n="galleryPrivacy"></p>
+      </div>
+    </div>
+    <button type="button" class="big-btn" id="podium-play-again" data-i18n="podiumPlayAgain"></button>
+    <button type="button" class="ghost-btn" id="podium-to-setup" data-i18n="podiumToSetup"></button>
   </section>
 
 </main>

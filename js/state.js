@@ -11,6 +11,8 @@ export const state = {
   soundOn: true,
   voiceOn: true,
   skipVeryHard: false,
+  goalScore: 0, /* 0 = endless, 5, or 10 */
+  snapshotsOn: true,
   counting: false,
   audioCtx: null,
   wakeLock: null,
@@ -74,6 +76,12 @@ export const state = {
   lastComebackTextIdx: -1,
   lastLetterColorIdx: -1,
   lastPoints: 1,
+
+  /* Match stats & local snapshots */
+  bestFind: null, /* {playerIdx, name, seconds, letter} */
+  lastFindSeconds: null,
+  snapshots: [], /* local in-memory JPEG thumbnails for podium */
+  goalReached: false,
 
   /* On-device AI recognition */
   aiState: "idle", /* idle | loading | ready | failed */

@@ -88,6 +88,23 @@ function renderSkipHardToggle() {
   btn.setAttribute("aria-pressed", state.skipVeryHard ? "true" : "false");
 }
 
+function renderSnapshotsToggle() {
+  var btn = $("#snapshots-toggle");
+  if (!btn) return;
+  btn.classList.toggle("on", state.snapshotsOn);
+  btn.setAttribute("aria-pressed", state.snapshotsOn ? "true" : "false");
+}
+
+function renderGoalPicker() {
+  $all(".goal-option").forEach(function (btn) {
+    var val = parseInt(btn.getAttribute("data-goal"), 10);
+    btn.textContent = val === 0 ? t().goalEndless : t().goalPoints(val);
+    var on = state.goalScore === val;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+
 /* ---------- i18n ---------- */
 function applyLang() {
   document.documentElement.lang = state.lang;
@@ -98,11 +115,13 @@ function applyLang() {
   $("#add-player").textContent = t().addPlayer;
   $("#start-game").textContent = t().start;
   $("#ready-btn").textContent = t().readyBtn;
-  $("#next-round").textContent = t().nextRound;
+  $("#next-round").textContent = state.goalReached ? t().toPodiumBtn : t().nextRound;
   $("#timeout-next").textContent = t().nextRound;
   buildTimePickers();
   syncTimePickers(null);
+  renderGoalPicker();
   renderSkipHardToggle();
+  renderSnapshotsToggle();
   $("#lang-de").classList.toggle("on", state.lang === "de");
   $("#lang-en").classList.toggle("on", state.lang === "en");
   renderSoundBtn();
@@ -153,7 +172,10 @@ function renderRoundTags() {
 
 function renderScoreboards() {
   var max = state.players.reduce(function (m, p) { return Math.max(m, p.score); }, 0);
-  var html = '<div class="sb-head"><span>' + esc(t().scoreboard) + '</span><span>' + esc(t().round(state.round)) + '</span></div>';
+  var roundLabel = state.goalScore > 0
+    ? t().roundWithGoal(state.round, state.goalScore)
+    : t().round(state.round);
+  var html = '<div class="sb-head"><span>' + esc(t().scoreboard) + '</span><span>' + esc(roundLabel) + '</span></div>';
   state.players.forEach(function (p, i) {
     var onFire = state.streakCount >= 2 && state.streakPlayer === i;
     html += '<div class="sb-row">' +
@@ -308,12 +330,174 @@ function advanceToNextRound() {
 }
 
 function goNextRound() {
+  if (state.goalReached) {
+    showPodium();
+    return;
+  }
   if (state.pendingFire && state.players[state.pendingFire.player]) {
     showFireOverlay();
     return;
   }
   state.pendingFire = null;
   advanceToNextRound();
+}
+
+function captureSnapshot(playerIdx, recognized, seconds) {
+  if (!state.snapshotsOn || !camLive()) return false;
+  try {
+    var video = $("#cam");
+    if (!video || !video.videoWidth || !video.videoHeight) return false;
+    var maxW = 420;
+    var scale = Math.min(1, maxW / video.videoWidth);
+    var w = Math.max(1, Math.round(video.videoWidth * scale));
+    var h = Math.max(1, Math.round(video.videoHeight * scale));
+    var c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    var ctx = c.getContext("2d");
+    if (state.camMirror) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, 0, 0, w, h);
+    var dataUrl = c.toDataURL("image/jpeg", 0.78);
+    var p = state.players[playerIdx];
+    state.snapshots.push({
+      dataUrl: dataUrl,
+      playerName: p.name,
+      playerColor: p.color,
+      letter: state.currentLetter,
+      word: recognized ? recognized.word : "",
+      seconds: seconds,
+      round: state.round
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function showPodium() {
+  state.counting = false;
+  stopSpeech();
+  stopDetection();
+  clearLetterCompact();
+  if (state.timeoutTransition) { clearTimeout(state.timeoutTransition); state.timeoutTransition = null; }
+  resetRoundTimer();
+  state.roundOver = true;
+  hideFireOverlay();
+  closeTimeModal();
+
+  var ranked = state.players.map(function (p, idx) {
+    return {
+      idx: idx,
+      name: p.name,
+      score: p.score,
+      color: p.color,
+      longest: state.longestStreaks[idx] || 0
+    };
+  }).sort(function (a, b) {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.longest - a.longest;
+  });
+
+  var isTie = ranked.length > 1 && ranked[0].score === ranked[1].score;
+  $("#podium-title").textContent = isTie
+    ? t().podiumTie
+    : t().podiumWinner(ranked[0].name);
+
+  /* Visual podium order: 2nd (left), 1st (center), 3rd (right) */
+  var slots = [];
+  if (ranked[1]) slots.push({ place: 2, medal: "🥈", p: ranked[1] });
+  if (ranked[0]) slots.push({ place: 1, medal: "🥇", p: ranked[0] });
+  if (ranked[2]) slots.push({ place: 3, medal: "🥉", p: ranked[2] });
+
+  $("#podium-stage").innerHTML = slots.map(function (s) {
+    return '<div class="podium-col place-' + s.place + '">' +
+      '<div class="podium-medal" aria-hidden="true">' + s.medal + '</div>' +
+      '<span class="avatar" style="background:' + s.p.color + '">' + esc(s.p.name.charAt(0).toUpperCase()) + '</span>' +
+      '<div class="podium-name">' + esc(s.p.name) + '</div>' +
+      '<div class="podium-bar"><span class="podium-pts">' + s.p.score + '</span></div>' +
+    '</div>';
+  }).join("");
+
+  var rest = ranked.slice(3);
+  var restEl = $("#podium-rest");
+  if (rest.length) {
+    restEl.hidden = false;
+    restEl.innerHTML = rest.map(function (p, idx) {
+      return '<div class="podium-rest-row">' +
+        '<span class="podium-rank">' + (idx + 4) + '.</span>' +
+        '<span class="avatar" style="background:' + p.color + '">' + esc(p.name.charAt(0).toUpperCase()) + '</span>' +
+        '<span class="podium-rest-name">' + esc(p.name) + '</span>' +
+        '<span class="sb-pts">' + p.score + '</span>' +
+      '</div>';
+    }).join("");
+  } else {
+    restEl.hidden = true;
+    restEl.innerHTML = "";
+  }
+
+  /* Match highlights */
+  var bestStreakVal = 0, bestStreakName = "";
+  state.players.forEach(function (p, idx) {
+    var l = state.longestStreaks[idx] || 0;
+    if (l > bestStreakVal) { bestStreakVal = l; bestStreakName = p.name; }
+  });
+  var statsHtml = '';
+  if (state.bestFind) {
+    statsHtml += '<div class="stat-card">' +
+      '<div class="stat-label">' + esc(t().statFastest) + '</div>' +
+      '<div class="stat-val">' + esc(t().statSec(state.bestFind.seconds)) + '</div>' +
+      '<div class="stat-sub">' + esc(state.bestFind.name + " (" + state.bestFind.letter + ")") + '</div>' +
+    '</div>';
+  }
+  if (bestStreakVal > 0) {
+    statsHtml += '<div class="stat-card">' +
+      '<div class="stat-label">' + esc(t().statStreak) + '</div>' +
+      '<div class="stat-val">' + esc(t().statWins(bestStreakVal)) + '</div>' +
+      '<div class="stat-sub">' + esc(bestStreakName) + '</div>' +
+    '</div>';
+  }
+  statsHtml += '<div class="stat-card">' +
+    '<div class="stat-label">' + esc(t().statRounds) + '</div>' +
+    '<div class="stat-val">' + state.round + '</div>' +
+    '<div class="stat-sub">' + esc(state.goalScore > 0 ? t().goalPoints(state.goalScore) : t().goalEndless) + '</div>' +
+  '</div>';
+  $("#podium-stats").innerHTML = statsHtml;
+
+  /* Local snapshot gallery */
+  var galSec = $("#podium-gallery-section");
+  var galEl = $("#podium-gallery");
+  if (state.snapshots.length) {
+    galSec.hidden = false;
+    galEl.innerHTML = state.snapshots.map(function (snap) {
+      var cap = snap.playerName + " · " + snap.letter +
+        (snap.word ? (" (" + snap.word + ")") : "");
+      return '<figure class="gallery-card">' +
+        '<img src="' + snap.dataUrl + '" alt="' + esc(cap) + '">' +
+        '<figcaption>' +
+          '<span class="gallery-badge" style="background:' + snap.playerColor + '">' + esc(snap.letter) + '</span>' +
+          '<span class="gallery-meta">' +
+            '<strong>' + esc(snap.playerName) + '</strong>' +
+            '<span>' + esc(t().statSec(snap.seconds)) + (snap.word ? (" · " + esc(snap.word)) : "") + '</span>' +
+          '</span>' +
+        '</figcaption>' +
+      '</figure>';
+    }).join("");
+  } else {
+    galSec.hidden = true;
+    galEl.innerHTML = "";
+  }
+
+  show("screen-podium");
+  confettiBurst($("#podium-confetti"));
+  beep(523, 0.14);
+  beep(659, 0.14, 0.12);
+  beep(784, 0.14, 0.24);
+  beep(1046, 0.36, 0.36);
+  buzz([70, 40, 70, 40, 180]);
+  if (!isTie && ranked[0]) speak(t().speakChampion(ranked[0].name));
 }
 
 function clearLetterCompact() {
@@ -331,10 +515,15 @@ function endGameToSetup() {
   state.roundOver = false;
   state.lastWinner = -1;
   state.lastRecognized = null;
+  state.bestFind = null;
+  state.lastFindSeconds = null;
+  state.snapshots = [];
+  state.goalReached = false;
   resetStreak();
   renderWinnerStreak();
   state.faceDescriptors = [];
   $("#undo-point").hidden = true;
+  $("#find-time-pill").hidden = true;
   state.modalOpen = false;
   $("#end-modal").hidden = true;
   closeTimeModal();
@@ -504,13 +693,37 @@ function declareWinner(i, recognized) {
   state.lastWinner = i;
   $("#plus-points").textContent = t().pointsLabel(state.lastPoints);
 
+  /* Measure how fast the object was found */
+  var elapsedSec = Math.max(
+    0.1,
+    (state.activeRoundSeconds * 1000 - state.timerRemainingMs) / 1000
+  );
+  state.lastFindSeconds = elapsedSec;
+  var prevBestFind = state.bestFind ? Object.assign({}, state.bestFind) : null;
+  var isRecord = !!state.bestFind && elapsedSec < state.bestFind.seconds;
+  if (!state.bestFind || elapsedSec < state.bestFind.seconds) {
+    state.bestFind = {
+      playerIdx: i,
+      name: state.players[i].name,
+      seconds: elapsedSec,
+      letter: state.currentLetter
+    };
+  }
+  var timePill = $("#find-time-pill");
+  timePill.textContent = isRecord ? t().findTimeRecord(elapsedSec) : t().findTime(elapsedSec);
+  timePill.hidden = false;
+
+  var capturedSnap = captureSnapshot(i, recognized, elapsedSec);
+
   state.prevStreak = {
     player: state.streakPlayer,
     count: state.streakCount,
     pending: state.pendingFire,
     broken: state.brokenStreak,
     longest: state.longestStreaks.slice(),
-    points: state.lastPoints
+    points: state.lastPoints,
+    bestFind: prevBestFind,
+    capturedSnap: capturedSnap
   };
   if (state.streakPlayer === i) {
     state.streakCount += 1;
@@ -550,10 +763,12 @@ function declareWinner(i, recognized) {
     pill.hidden = true;
     $("#winner-sub").textContent = t().winnerText;
   }
+  state.goalReached = state.goalScore > 0 && state.players[i].score >= state.goalScore;
+  var nextBtn = $("#next-round");
+  nextBtn.textContent = state.goalReached ? t().toPodiumBtn : t().nextRound;
   renderScoreboards();
   show("screen-winner");
 
-  var nextBtn = $("#next-round");
   nextBtn.disabled = true;
   setTimeout(function () { nextBtn.disabled = false; }, 700);
   confettiBurst();
@@ -567,8 +782,9 @@ function declareWinner(i, recognized) {
     : t().speakWinner(state.players[i].name));
 }
 
-function confettiBurst() {
-  var wrap = $("#confetti");
+function confettiBurst(target) {
+  var wrap = target || $("#confetti");
+  if (!wrap) return;
   wrap.innerHTML = "";
   var cols = ["#ff2e88", "#ff8a3d", "#ffd93d", "#2fd4c4", "#ffffff", "#7b61ff"];
   for (var i = 0; i < 70; i++) {
@@ -626,6 +842,15 @@ export function initApp() {
   $("#lang-de").addEventListener("click", function () { state.lang = "de"; savePrefs(); applyLang(); });
   $("#lang-en").addEventListener("click", function () { state.lang = "en"; savePrefs(); applyLang(); });
 
+  $all(".goal-option").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.goalScore = parseInt(btn.getAttribute("data-goal"), 10) || 0;
+      savePrefs();
+      renderGoalPicker();
+      beep(700, 0.08);
+    });
+  });
+
   var skipHardBtn = $("#skip-hard-toggle");
   if (skipHardBtn) {
     skipHardBtn.addEventListener("click", function () {
@@ -636,6 +861,44 @@ export function initApp() {
       beep(state.skipVeryHard ? 780 : 620, 0.09);
     });
   }
+
+  var snapBtn = $("#snapshots-toggle");
+  if (snapBtn) {
+    snapBtn.addEventListener("click", function () {
+      state.snapshotsOn = !state.snapshotsOn;
+      savePrefs();
+      renderSnapshotsToggle();
+      beep(state.snapshotsOn ? 780 : 620, 0.09);
+    });
+  }
+
+  $("#podium-play-again").addEventListener("click", function () {
+    state.players.forEach(function (p) { p.score = 0; });
+    state.round = 1;
+    state.lastLetter = "";
+    state.currentLetter = "";
+    state.letterDeck = [];
+    state.lastWinner = -1;
+    state.roundResetPending = false;
+    state.roundOver = false;
+    state.bestFind = null;
+    state.lastFindSeconds = null;
+    state.snapshots = [];
+    state.goalReached = false;
+    resetStreak();
+    resetRoundTimer();
+    renderWinnerStreak();
+    $("#undo-point").hidden = true;
+    $("#find-time-pill").hidden = true;
+    renderScoreboards();
+    renderRoundTags();
+    beep(880, 0.14);
+    show("screen-tap");
+  });
+
+  $("#podium-to-setup").addEventListener("click", function () {
+    endGameToSetup();
+  });
 
   $("#add-player").addEventListener("click", function () {
     if (state.names.length >= 6) return;
@@ -655,7 +918,9 @@ export function initApp() {
     $("#end-modal").hidden = true;
     state.modalOpen = false;
     state.modalTimerWasRunning = false;
-    endGameToSetup();
+    var anyScore = state.players.some(function (p) { return p.score > 0; });
+    if (anyScore) showPodium();
+    else endGameToSetup();
   });
 
   $("#end-one-more").addEventListener("click", function () {
@@ -705,6 +970,10 @@ export function initApp() {
     state.lastWinner = -1;
     state.roundResetPending = false;
     state.roundOver = false;
+    state.bestFind = null;
+    state.lastFindSeconds = null;
+    state.snapshots = [];
+    state.goalReached = false;
     resetStreak();
     resetRoundTimer();
     renderWinnerStreak();
@@ -714,6 +983,7 @@ export function initApp() {
     stopDetection();
     loadAI();
     $("#undo-point").hidden = true;
+    $("#find-time-pill").hidden = true;
     clearLetterCompact();
     renderScoreboards();
     renderRoundTags();
@@ -756,10 +1026,17 @@ export function initApp() {
       state.pendingFire = state.prevStreak.pending;
       state.brokenStreak = state.prevStreak.broken;
       state.longestStreaks = state.prevStreak.longest;
+      state.bestFind = state.prevStreak.bestFind || null;
+      if (state.prevStreak.capturedSnap && state.snapshots.length) {
+        state.snapshots.pop();
+      }
       state.prevStreak = null;
     } else {
       resetStreak();
     }
+    state.goalReached = false;
+    $("#next-round").textContent = t().nextRound;
+    $("#find-time-pill").hidden = true;
     renderWinnerStreak();
     $("#undo-point").hidden = true;
     if (state.lastRecognized) {
@@ -793,6 +1070,12 @@ export function initApp() {
       } else if (action === "reset-scores") {
         state.players.forEach(function (p) { p.score = 0; });
         state.lastWinner = -1;
+        state.bestFind = null;
+        state.lastFindSeconds = null;
+        state.snapshots = [];
+        state.goalReached = false;
+        $("#next-round").textContent = t().nextRound;
+        $("#find-time-pill").hidden = true;
         resetStreak();
         renderWinnerStreak();
         $("#undo-point").hidden = true;
