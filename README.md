@@ -44,7 +44,7 @@ Das Projekt kommt komplett **ohne Build-Step** aus und verwendet native ES-Modul
 ├── audio/
 │   ├── alarm.mp3         # Echter mechanischer Doppelglocken-Wecker (mit Fade-out)
 │   ├── de/               # Natürliche 5-bis-1-Countdown- & Begrüßungs-Clips (Deutsch)
-│   └── en/               # Kinderstimme 5-bis-1-Countdown- & Begrüßungs-Clips (Englisch)
+│   └── en/               # Natürliche 5-bis-1-Countdown- & Begrüßungs-Clips (Englisch)
 └── js/
     ├── main.js           # App-Startpunkt & Service-Worker-Registrierung
     ├── game.js           # Spielablauf, Deck, Scoreboard, Streaks, Podium & Modals
