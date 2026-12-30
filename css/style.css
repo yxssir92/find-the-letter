@@ -109,12 +109,12 @@
   .icon-btn svg{width:22px;height:22px}
 
   /* ---------- setup ---------- */
-  .logo{text-align:center;margin:10px 0 4px}
-  .logo .tiles{display:flex;justify-content:center;gap:8px;margin-bottom:12px}
+  .logo{text-align:center;margin:4px 0 2px}
+  .logo .tiles{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
   .tile{
-    width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
-    font-family:"Fredoka",sans-serif;font-weight:700;font-size:30px;color:#fff;
-    box-shadow:0 6px 0 rgba(80,0,70,.28);
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:27px;color:#fff;
+    box-shadow:0 5px 0 rgba(80,0,70,.28);
   }
   .tile:nth-child(1){background:#ff8a3d;transform:rotate(-8deg)}
   .tile:nth-child(2){background:#fff;color:#ff2e88;transform:rotate(4deg) translateY(-5px)}
@@ -122,13 +122,13 @@
   .tile:nth-child(4){background:#ffd93d;color:#7a4b00;transform:rotate(8deg)}
   h1{
     font-family:"Fredoka",sans-serif;font-weight:700;color:#fff;text-align:center;
-    font-size:clamp(42px,11vw,60px);line-height:.98;margin:0;letter-spacing:.5px;
+    font-size:clamp(38px,10vw,54px);line-height:.96;margin:0;letter-spacing:.5px;
     text-shadow:0 4px 0 rgba(120,0,90,.35);
   }
-  .tagline{text-align:center;color:#ffe3f2;font-weight:900;font-size:17px;margin:10px 0 20px}
-  .card{background:#fff;border-radius:28px;padding:20px;box-shadow:0 14px 34px rgba(80,0,80,.28)}
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
-  .step{background:#fff0f7;border-radius:18px;padding:12px 8px;text-align:center}
+  .tagline{text-align:center;color:#ffe3f2;font-weight:900;font-size:16px;margin:8px 0 14px}
+  .card{background:#fff;border-radius:26px;padding:16px 18px;box-shadow:0 14px 34px rgba(80,0,80,.28)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .step{background:#fff0f7;border-radius:16px;padding:10px 7px;text-align:center}
   .step .num{
     width:30px;height:30px;margin:0 auto 7px;border-radius:50%;display:grid;place-items:center;
     background:linear-gradient(135deg,#ff2e88,#ff8a3d);color:#fff;
@@ -162,13 +162,13 @@
   .hint{text-align:center;color:#9b6b9e;font-weight:700;font-size:13px;margin:10px 0 0}
 
   /* ---------- search-time picker (setup + change between rounds) ---------- */
-  .time-section{margin-top:22px}
-  .time-hint{color:#9b6b9e;font-weight:700;font-size:13px;margin:-4px 0 12px}
+  .time-section{margin-top:16px}
+  .time-hint{color:#9b6b9e;font-weight:700;font-size:13px;margin:-4px 0 10px}
   .time-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .time-option{
-    position:relative;min-height:72px;border:3px solid #f3d7ec;cursor:pointer;
-    background:#fff0f7;color:#5b2a63;border-radius:20px;padding:10px 8px;
-    font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(17px,4.6vw,21px);
+    position:relative;min-height:62px;border:3px solid #f3d7ec;cursor:pointer;
+    background:#fff0f7;color:#5b2a63;border-radius:18px;padding:8px 8px;
+    font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(16px,4.4vw,20px);
     line-height:1.15;box-shadow:0 5px 0 #ecc7dd;
     transition:transform .08s ease,box-shadow .08s ease;
   }
@@ -228,6 +228,10 @@
   }
   .big-btn:active{transform:translateY(6px);box-shadow:0 2px 0 #b81d63,0 8px 16px rgba(140,0,80,.35)}
   .big-btn:disabled{opacity:.75;cursor:default}
+  #start-game{
+    position:sticky;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:4;
+    margin-top:16px;
+  }
   .ghost-btn{
     display:block;margin:16px auto 0;background:transparent;border:0;cursor:pointer;
     color:#ffe3f2;font-family:"Nunito",sans-serif;font-weight:900;font-size:15px;
@@ -289,7 +293,7 @@
   .letter-kicker{color:#ffe3f2;font-weight:900;font-size:16px;margin:0;text-align:center}
   .letter-stage{
     position:relative;display:flex;align-items:center;justify-content:center;
-    gap:clamp(10px,3vw,22px);padding:6px 0 2px;width:100%;
+    gap:clamp(16px,5vw,32px);padding:6px 0 2px;width:100%;
   }
   /* The letter swings left-right-left while players search. Its speed is
      driven from JS (see startSway): slow at the start, continuously faster as
@@ -413,17 +417,17 @@
   .player-btn .pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .player-btn .first-tag{margin-left:auto;font-size:11px;font-family:"Nunito",sans-serif;font-weight:900;color:#d63384;background:#ffe3ef;border-radius:999px;padding:4px 8px;flex:none}
 
-  /* ---------- streak crown (above the on-fire player's name) ---------- */
+  /* ---------- streak crown (inline next to the on-fire player's name) ---------- */
   .sb-name-wrap,.btn-name-wrap{
-    display:flex;flex-direction:column;align-items:stretch;min-width:0;line-height:1.08;
+    display:inline-flex;flex-direction:row;align-items:center;gap:6px;min-width:0;line-height:1.15;
   }
-  .sb-name-wrap .streak-crown,.btn-name-wrap .streak-crown{align-self:flex-start}
+  .sb-name-wrap .streak-crown,.btn-name-wrap .streak-crown{flex:none}
   .btn-name-wrap{flex:1}
   .streak-crown{
-    font-size:19px;line-height:1.1;display:block;
+    font-size:18px;line-height:1;display:inline-block;
     animation:crownBob .9s ease-in-out infinite alternate;
   }
-  .btn-name-wrap .streak-crown{font-size:18px}
+  .btn-name-wrap .streak-crown{font-size:17px}
   @keyframes crownBob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-4px) rotate(5deg)}}
   .winner-crown{
     text-align:center;font-size:48px;line-height:1.1;margin-top:2px;
@@ -620,6 +624,6 @@
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   [hidden]{display:none!important}
   @media (min-width:700px){
-    .app{padding-top:34px}
-    .card{padding:26px}
+    .app{padding-top:20px}
+    .card{padding:20px 22px}
   }

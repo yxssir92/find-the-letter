@@ -10,6 +10,7 @@ import {
 } from "./config.js";
 import { state, $, $all, esc } from "./state.js";
 import { t } from "./i18n.js";
+import { loadPrefs, savePrefs } from "./storage.js";
 import { beep, buzz, keepAwake, renderSoundBtn, initAudio } from "./audio.js";
 import {
   setCameraHooks,
@@ -112,10 +113,12 @@ function renderPlayerInputs() {
     input.addEventListener("input", function () {
       state.names[i] = input.value;
       row.querySelector(".avatar").textContent = (input.value.trim().charAt(0) || String(i + 1)).toUpperCase();
+      savePrefs();
     });
     row.querySelector(".remove-btn").addEventListener("click", function () {
       if (state.names.length <= 2) return;
       state.names.splice(i, 1);
+      savePrefs();
       renderPlayerInputs();
     });
     wrap.appendChild(row);
@@ -368,11 +371,33 @@ function startCountdown() {
   tick();
 }
 
+/* ---------- letter deck (shuffled, no repeats until exhausted) ---------- */
+function refillLetterDeck() {
+  var deck = LETTERS.split("");
+  for (var i = deck.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = tmp;
+  }
+  /* Avoid drawing the exact same letter twice across deck boundaries. */
+  if (deck.length > 1 && deck[deck.length - 1] === state.lastLetter) {
+    var swapIdx = Math.floor(Math.random() * (deck.length - 1));
+    var last = deck[deck.length - 1];
+    deck[deck.length - 1] = deck[swapIdx];
+    deck[swapIdx] = last;
+  }
+  state.letterDeck = deck;
+}
+
+function drawNextLetter() {
+  if (!state.letterDeck.length) refillLetterDeck();
+  return state.letterDeck.pop();
+}
+
 function showLetter() {
   state.counting = false;
-  var letter;
-  do { letter = LETTERS.charAt(Math.floor(Math.random() * 26)); }
-  while (letter === state.lastLetter);
+  var letter = drawNextLetter();
   state.lastLetter = letter;
   state.currentLetter = letter;
   clearLetterCompact();
@@ -529,6 +554,7 @@ function confettiBurst() {
 
 /* ---------- wire all modules & event listeners ---------- */
 export function initApp() {
+  loadPrefs();
   initBgLetters();
   initAudio();
   initCamera();
@@ -566,12 +592,13 @@ export function initApp() {
     }
   });
 
-  $("#lang-de").addEventListener("click", function () { state.lang = "de"; applyLang(); });
-  $("#lang-en").addEventListener("click", function () { state.lang = "en"; applyLang(); });
+  $("#lang-de").addEventListener("click", function () { state.lang = "de"; savePrefs(); applyLang(); });
+  $("#lang-en").addEventListener("click", function () { state.lang = "en"; savePrefs(); applyLang(); });
 
   $("#add-player").addEventListener("click", function () {
     if (state.names.length >= 6) return;
     state.names.push("");
+    savePrefs();
     renderPlayerInputs();
     var inputs = $all("#player-inputs input");
     if (inputs.length) inputs[inputs.length - 1].focus();
@@ -631,6 +658,8 @@ export function initApp() {
     state.round = 1;
     state.lastLetter = "";
     state.currentLetter = "";
+    state.letterDeck = [];
+    savePrefs();
     state.lastWinner = -1;
     state.roundResetPending = false;
     state.roundOver = false;

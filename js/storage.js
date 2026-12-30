@@ -1,0 +1,56 @@
+/* Safe localStorage persistence for players, language, audio, and game preferences. */
+
+import { CUSTOM_MIN_SECONDS, CUSTOM_MAX_SECONDS } from "./config.js";
+import { state } from "./state.js";
+
+var STORAGE_KEY = "find-the-letter.prefs.v1";
+
+export function loadPrefs() {
+  try {
+    var raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return;
+
+    if (data.lang === "de" || data.lang === "en") {
+      state.lang = data.lang;
+    }
+    if (typeof data.soundOn === "boolean") {
+      state.soundOn = data.soundOn;
+    }
+    if (Array.isArray(data.names)) {
+      var clean = data.names
+        .slice(0, 6)
+        .map(function (n) { return typeof n === "string" ? n.slice(0, 16) : ""; });
+      while (clean.length < 2) clean.push("");
+      state.names = clean;
+    }
+    if (data.searchTimeChoice === "60" || data.searchTimeChoice === "30" ||
+        data.searchTimeChoice === "15" || data.searchTimeChoice === "custom") {
+      state.searchTimeChoice = data.searchTimeChoice;
+    }
+    if (typeof data.customSeconds === "number" && !isNaN(data.customSeconds)) {
+      state.customSeconds = Math.max(
+        CUSTOM_MIN_SECONDS,
+        Math.min(CUSTOM_MAX_SECONDS, Math.round(data.customSeconds))
+      );
+    }
+  } catch (e) {
+    /* Storage disabled or malformed; fall back to defaults silently. */
+  }
+}
+
+export function savePrefs() {
+  try {
+    var payload = {
+      lang: state.lang,
+      soundOn: state.soundOn,
+      names: state.names,
+      searchTimeChoice: state.searchTimeChoice,
+      customSeconds: state.customSeconds
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch (e) {
+    /* Ignore quota / private-browsing errors. */
+  }
+}

@@ -30,6 +30,7 @@ export const state = {
   /* Screen & round state */
   currentScreen: "screen-setup",
   currentLetter: "",
+  letterDeck: [],
   letterTimer: null,
   lastWinner: -1,
   roundResetPending: false,

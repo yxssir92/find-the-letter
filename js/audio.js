@@ -3,6 +3,7 @@
 import { ICON_SOUND_ON, ICON_SOUND_OFF } from "./config.js";
 import { state, $ } from "./state.js";
 import { t } from "./i18n.js";
+import { savePrefs } from "./storage.js";
 
 export function beep(freq, dur, delay) {
   if (!state.soundOn) return;
@@ -54,6 +55,7 @@ export function renderSoundBtn() {
 export function initAudio() {
   $("#sound-btn").addEventListener("click", function () {
     state.soundOn = !state.soundOn;
+    savePrefs();
     renderSoundBtn();
     if (state.soundOn) beep(880, 0.12);
   });

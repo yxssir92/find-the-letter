@@ -8,6 +8,7 @@ import {
 import { state, $, $all, esc } from "./state.js";
 import { t } from "./i18n.js";
 import { beep } from "./audio.js";
+import { savePrefs } from "./storage.js";
 
 var reducedMotion = window.matchMedia
   ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -72,6 +73,7 @@ export function buildTimePickers() {
         state.searchTimeChoice = btn.getAttribute("data-choice");
         beep(700, 0.09);
         syncTimePickers(null);
+        savePrefs();
       });
     });
     var input = picker.querySelector(".custom-seconds");
@@ -82,17 +84,20 @@ export function buildTimePickers() {
         state.customSeconds = v;
         state.searchTimeChoice = "custom";
         syncTimePickers(input);
+        savePrefs();
       }
     });
     input.addEventListener("change", function () {
       state.customSeconds = clampCustomSeconds(parseInt(input.value, 10));
       state.searchTimeChoice = "custom";
       syncTimePickers(null);
+      savePrefs();
     });
     slider.addEventListener("input", function () {
       state.customSeconds = clampCustomSeconds(parseInt(slider.value, 10));
       state.searchTimeChoice = "custom";
       syncTimePickers(slider);
+      savePrefs();
     });
     $all(".stepper-btn", picker).forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -102,6 +107,7 @@ export function buildTimePickers() {
         state.searchTimeChoice = "custom";
         beep(700, 0.07);
         syncTimePickers(null);
+        savePrefs();
       });
     });
   });
@@ -212,8 +218,8 @@ function applySway(remainingMs) {
   low = low * low * (3 - 2 * low);
   var ts = Math.sin(state.timerPhase);
   $("#round-timer").style.transform =
-    "rotate(" + ((11 + 2 * low) * ts).toFixed(2) + "deg) scale(" +
-    (1 + 0.05 * low * (ts + 1)).toFixed(3) + ")";
+    "rotate(" + ((9.5 + 1.5 * low) * ts).toFixed(2) + "deg) scale(" +
+    (1 + 0.035 * low * (ts + 1)).toFixed(3) + ")";
 }
 
 function swayFrame(ts) {
