@@ -12,6 +12,7 @@ import { savePrefs } from "./storage.js";
 
 var countdownAudioCache = {};
 var activeCountdownAudio = null;
+var activeAlarmNodes = null;
 var GREETING_COUNT = 5;
 var lastGreetingIdx = -1;
 
@@ -182,6 +183,96 @@ export function renderVoiceBtn() {
   btn.classList.toggle("is-muted", !state.voiceOn);
 }
 
+export function stopAlarmRing() {
+  if (!activeAlarmNodes) return;
+  var nodes = activeAlarmNodes;
+  activeAlarmNodes = null;
+  try {
+    var ctx = state.audioCtx;
+    if (ctx && nodes.master) {
+      var now = ctx.currentTime;
+      nodes.master.gain.cancelScheduledValues(now);
+      nodes.master.gain.setValueAtTime(Math.max(0.0001, nodes.master.gain.value), now);
+      nodes.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    }
+    setTimeout(function () {
+      nodes.oscillators.forEach(function (osc) {
+        try { osc.stop(); osc.disconnect(); } catch (e) {}
+      });
+      try { if (nodes.master) nodes.master.disconnect(); } catch (e) {}
+    }, 80);
+  } catch (e) {}
+}
+
+/* Classic mechanical twin-bell cartoon alarm clock sound ("DRRRRRRING!") that
+   rings briskly and then smoothly fades out over ~4.8 seconds until silent. */
+export function playAlarmRing() {
+  stopAlarmRing();
+  if (!state.soundOn) return;
+  try {
+    if (!state.audioCtx) {
+      state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+    var ctx = state.audioCtx;
+    var now = ctx.currentTime;
+    var totalDur = 4.8;
+
+    var master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(0.26, now + 0.05);
+    /* Hold full energetic ring while clock swells & appears, then fade smoothly to silence. */
+    master.gain.setValueAtTime(0.26, now + 1.9);
+    master.gain.exponentialRampToValueAtTime(0.08, now + 3.1);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
+    master.connect(ctx.destination);
+
+    /* Rapid bell-hammer AM clapper (~24 strikes/sec) */
+    var clapperGain = ctx.createGain();
+    clapperGain.gain.value = 0.55;
+    clapperGain.connect(master);
+
+    var lfo = ctx.createOscillator();
+    var lfoDepth = ctx.createGain();
+    lfo.type = "square";
+    lfo.frequency.setValueAtTime(24, now);
+    /* Hammer slows slightly as the alarm winds down */
+    lfo.frequency.linearRampToValueAtTime(16, now + totalDur);
+    lfoDepth.gain.value = 0.45;
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(clapperGain.gain);
+
+    /* Metallic twin-bell overtones (inharmonic brass bell cluster) */
+    var partials = [
+      { freq: 1760, gain: 0.42, type: "triangle" },
+      { freq: 2349, gain: 0.28, type: "sine" },
+      { freq: 3136, gain: 0.20, type: "sine" },
+      { freq: 4186, gain: 0.12, type: "sine" }
+    ];
+    var oscs = [lfo];
+    partials.forEach(function (p) {
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = p.type;
+      o.frequency.value = p.freq;
+      g.gain.value = p.gain;
+      o.connect(g);
+      g.connect(clapperGain);
+      o.start(now);
+      o.stop(now + totalDur + 0.08);
+      oscs.push(o);
+    });
+    lfo.start(now);
+    lfo.stop(now + totalDur + 0.08);
+
+    var record = { master: master, oscillators: oscs };
+    activeAlarmNodes = record;
+    setTimeout(function () {
+      if (activeAlarmNodes === record) activeAlarmNodes = null;
+    }, (totalDur + 0.15) * 1000);
+  } catch (e) {}
+}
+
 export function initAudio() {
   if (state.voiceOn) preloadCountdownClips();
   $("#sound-btn").addEventListener("click", function () {
@@ -189,6 +280,7 @@ export function initAudio() {
     savePrefs();
     renderSoundBtn();
     if (state.soundOn) beep(880, 0.12);
+    else stopAlarmRing();
   });
   var voiceBtn = $("#voice-btn");
   if (voiceBtn) {

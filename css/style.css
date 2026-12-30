@@ -585,10 +585,59 @@
     box-shadow:0 6px 0 rgba(120,20,0,.45);text-align:center;
     animation:letterPop .5s cubic-bezier(.2,1.6,.4,1) both;
   }
-  .timeout-clock{font-size:54px}
+  .timeout-clock{position:relative;font-size:54px}
   body.cam-visible .timeout-clock{font-size:36px}
+  .timeout-clock .clock-glyph{display:inline-block;transform-origin:50% 62%;will-change:transform}
+  .timeout-clock.is-ringing::before,
+  .timeout-clock.is-ringing::after{
+    content:"";position:absolute;inset:-6px;border-radius:50%;
+    border:4px solid rgba(255,68,94,.78);pointer-events:none;
+    animation:clockWave 0.65s ease-out 4 forwards;
+  }
+  .timeout-clock.is-ringing::after{animation-delay:.28s}
+  .timeout-clock.is-ringing{animation:clockHop 3.1s ease-out forwards}
+  .timeout-clock.is-ringing .clock-glyph{animation:clockCartoonShake 3.1s linear forwards}
+  @keyframes clockWave{
+    0%{transform:scale(.95);opacity:.9}
+    100%{transform:scale(1.52);opacity:0}
+  }
+  @keyframes clockHop{
+    0%,8%,16%,24%,32%,40%,48%{transform:translateY(0) scale(1)}
+    4%,12%,20%,28%,36%,44%{transform:translateY(-6px) scale(1.06)}
+    56%,68%{transform:translateY(-3px) scale(1.03)}
+    62%,74%,100%{transform:translateY(0) scale(1)}
+  }
+  @keyframes clockCartoonShake{
+    0%{transform:rotate(0deg) translate(0,0) scale(1)}
+    3%{transform:rotate(-20deg) translate(-4px,-4px) scale(1.14)}
+    6%{transform:rotate(20deg) translate(4px,-5px) scale(1.14)}
+    9%{transform:rotate(-20deg) translate(-4px,-3px) scale(1.14)}
+    12%{transform:rotate(20deg) translate(4px,-5px) scale(1.14)}
+    15%{transform:rotate(-19deg) translate(-4px,-4px) scale(1.13)}
+    18%{transform:rotate(19deg) translate(4px,-4px) scale(1.13)}
+    21%{transform:rotate(-18deg) translate(-3px,-4px) scale(1.12)}
+    24%{transform:rotate(18deg) translate(3px,-4px) scale(1.12)}
+    27%{transform:rotate(-17deg) translate(-3px,-3px) scale(1.11)}
+    30%{transform:rotate(17deg) translate(3px,-3px) scale(1.11)}
+    34%{transform:rotate(-16deg) translate(-3px,-3px) scale(1.10)}
+    38%{transform:rotate(16deg) translate(3px,-3px) scale(1.10)}
+    42%{transform:rotate(-14deg) translate(-2px,-2px) scale(1.09)}
+    46%{transform:rotate(14deg) translate(2px,-2px) scale(1.09)}
+    50%{transform:rotate(-12deg) translate(-2px,-2px) scale(1.07)}
+    54%{transform:rotate(12deg) translate(2px,-2px) scale(1.07)}
+    59%{transform:rotate(-10deg) translate(-1px,-1px) scale(1.06)}
+    64%{transform:rotate(10deg) translate(1px,-1px) scale(1.05)}
+    69%{transform:rotate(-8deg) translate(-1px,-1px) scale(1.04)}
+    74%{transform:rotate(7deg) translate(1px,-1px) scale(1.03)}
+    80%{transform:rotate(-5deg) translate(0,0) scale(1.02)}
+    86%{transform:rotate(4deg) translate(0,0) scale(1.01)}
+    92%{transform:rotate(-2deg) translate(0,0) scale(1)}
+    100%{transform:rotate(0deg) translate(0,0) scale(1)}
+  }
   @media (prefers-reduced-motion:reduce){
-    .streak-crown,.winner-crown,.streak-pill{animation:none}
+    .streak-crown,.winner-crown,.streak-pill,
+    .timeout-clock.is-ringing,.timeout-clock.is-ringing .clock-glyph,
+    .timeout-clock.is-ringing::before,.timeout-clock.is-ringing::after{animation:none}
   }
 
   /* ---------- end-game check + on-fire overlay ---------- */

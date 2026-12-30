@@ -18,6 +18,8 @@ import {
   buzz,
   keepAwake,
   stopSpeech,
+  playAlarmRing,
+  stopAlarmRing,
   renderSoundBtn,
   renderVoiceBtn,
   initAudio
@@ -225,10 +227,9 @@ function handleTimeout() {
   state.streakCount = 0;
   state.pendingFire = null;
   state.brokenStreak = null;
-  beep(660, 0.22);
-  beep(520, 0.24, 0.2);
-  beep(392, 0.42, 0.42);
-  buzz([140, 60, 220]);
+  stopSpeech();
+  playAlarmRing();
+  buzz([140, 60, 140, 60, 220]);
   $("#live").textContent = t().timeoutTitle + " " + t().timeoutText;
 
   var screen = $("#screen-letter");
@@ -253,6 +254,12 @@ function handleTimeout() {
     renderRoundTags();
     show("screen-timeout");
     resetRoundTimer();
+    var clockEl = $("#timeout-clock");
+    if (clockEl) {
+      clockEl.classList.remove("is-ringing");
+      void clockEl.offsetWidth;
+      clockEl.classList.add("is-ringing");
+    }
     var nextBtn = $("#timeout-next");
     nextBtn.disabled = true;
     setTimeout(function () { nextBtn.disabled = false; }, 600);
@@ -401,6 +408,9 @@ function captureSnapshot(playerIdx, recognized, seconds) {
 function showPodium() {
   state.counting = false;
   stopSpeech();
+  stopAlarmRing();
+  var clockEl = $("#timeout-clock");
+  if (clockEl) clockEl.classList.remove("is-ringing");
   stopDetection();
   clearLetterCompact();
   if (state.timeoutTransition) { clearTimeout(state.timeoutTransition); state.timeoutTransition = null; }
@@ -528,6 +538,9 @@ function clearLetterCompact() {
 function endGameToSetup() {
   state.counting = false;
   stopSpeech();
+  stopAlarmRing();
+  var clockEl = $("#timeout-clock");
+  if (clockEl) clockEl.classList.remove("is-ringing");
   stopDetection();
   clearLetterCompact();
   if (state.timeoutTransition) { clearTimeout(state.timeoutTransition); state.timeoutTransition = null; }
@@ -577,6 +590,9 @@ function startCountdown() {
   if (state.counting) return;
   state.counting = true;
   stopSpeech();
+  stopAlarmRing();
+  var clockEl = $("#timeout-clock");
+  if (clockEl) clockEl.classList.remove("is-ringing");
   stopDetection();
   clearLetterCompact();
   resetRoundTimer();
