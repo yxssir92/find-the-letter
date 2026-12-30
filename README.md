@@ -42,8 +42,9 @@ Das Projekt kommt komplett **ohne Build-Step** aus und verwendet native ES-Modul
 ├── css/
 │   └── style.css         # Komplettes Styling & Animationen
 ├── audio/
-│   ├── de/               # Natürliche 5-bis-1-Countdown-Clips (Deutsch)
-│   └── en/               # Kinderstimme 5-bis-1-Countdown-Clips (Englisch)
+│   ├── alarm.mp3         # Echter mechanischer Doppelglocken-Wecker (mit Fade-out)
+│   ├── de/               # Natürliche 5-bis-1-Countdown- & Begrüßungs-Clips (Deutsch)
+│   └── en/               # Kinderstimme 5-bis-1-Countdown- & Begrüßungs-Clips (Englisch)
 └── js/
     ├── main.js           # App-Startpunkt & Service-Worker-Registrierung
     ├── game.js           # Spielablauf, Deck, Scoreboard, Streaks, Podium & Modals
@@ -68,3 +69,7 @@ python3 -m http.server 8000
 ```
 
 Danach im Browser öffnen: `http://localhost:8000`
+
+## Credits
+
+- **Wecker-Sound (`audio/alarm.mp3`):** Ausschnitt (mit Fade-out) aus *„WWS Alarmclockringing.ogg“* von Boštjan Troha (Museum of Recent History, Celje), lizenziert unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:WWS_Alarmclockringing.ogg).

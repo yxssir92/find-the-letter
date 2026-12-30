@@ -1,6 +1,6 @@
 /* Lightweight service worker for Find the Letter PWA (network-first for app shell). */
 
-var CACHE_NAME = "find-the-letter-v8";
+var CACHE_NAME = "find-the-letter-v9";
 var APP_ASSETS = [
   "./",
   "./index.html",
@@ -22,6 +22,7 @@ var APP_ASSETS = [
   "./js/camera.js",
   "./js/timer.js",
   "./js/recognition.js",
+  "./audio/alarm.mp3",
   "./audio/de/5.mp3",
   "./audio/de/4.mp3",
   "./audio/de/3.mp3",

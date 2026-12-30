@@ -15,6 +15,8 @@ import { savePrefs } from "./storage.js";
 var countdownAudioCache = {};
 var activeCountdownAudio = null;
 var activeAlarmNodes = null;
+var alarmBuffer = null;
+var alarmBufferPromise = null;
 var masterBus = null;
 var reverbSend = null;
 var noiseBuffer = null;
@@ -248,6 +250,7 @@ export function playSfx(name, arg) {
     } else if (name === "toggleOff") {
       playBubble(660, 420, 0.095, 0.15);
     } else if (name === "confirm") {
+      preloadAlarmBuffer();
       playMarimba(523.25, 0.16, 0, 0.20, 0.35);
       playMarimba(659.25, 0.18, 0.06, 0.20, 0.38);
       playBell(1046.5, 0.26, 0.11, 0.13, 0.5);
@@ -469,110 +472,101 @@ export function speakCountdown(sec) {
 }
 
 /* ==========================================================================
-   CARTOON TWIN-BELL ALARM CLOCK (rich brass harmonics + hammer strike)
+   REAL TWIN-BELL ALARM CLOCK (audio/alarm.mp3 decoded into Web Audio buffer
+   so iOS Safari plays it reliably on timer expiry without autoplay blocks)
    ========================================================================== */
+function preloadAlarmBuffer() {
+  if (alarmBuffer || alarmBufferPromise) return alarmBufferPromise;
+  alarmBufferPromise = fetch("./audio/alarm.mp3")
+    .then(function (res) {
+      if (!res.ok) throw new Error("alarm fetch failed");
+      return res.arrayBuffer();
+    })
+    .then(function (buf) {
+      var ctx = ensureAudio();
+      if (!ctx) return null;
+      return ctx.decodeAudioData(buf);
+    })
+    .then(function (decoded) {
+      alarmBuffer = decoded;
+      return decoded;
+    })
+    .catch(function () {
+      alarmBufferPromise = null;
+      return null;
+    });
+  return alarmBufferPromise;
+}
+
 export function stopAlarmRing() {
   if (!activeAlarmNodes) return;
   var nodes = activeAlarmNodes;
   activeAlarmNodes = null;
   try {
-    var ctx = state.audioCtx;
-    if (ctx && nodes.master) {
-      var now = ctx.currentTime;
-      nodes.master.gain.cancelScheduledValues(now);
-      nodes.master.gain.setValueAtTime(Math.max(0.0001, nodes.master.gain.value), now);
-      nodes.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    if (nodes.audioEl) {
+      nodes.audioEl.pause();
+      nodes.audioEl.currentTime = 0;
     }
-    setTimeout(function () {
-      nodes.oscillators.forEach(function (osc) {
-        try { osc.stop(); osc.disconnect(); } catch (e) {}
-      });
-      try { if (nodes.master) nodes.master.disconnect(); } catch (e) {}
-    }, 80);
+    var ctx = state.audioCtx;
+    if (ctx && nodes.gain) {
+      var now = ctx.currentTime;
+      nodes.gain.gain.cancelScheduledValues(now);
+      nodes.gain.gain.setValueAtTime(Math.max(0.0001, nodes.gain.gain.value), now);
+      nodes.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+    }
+    if (nodes.source) {
+      setTimeout(function () {
+        try { nodes.source.stop(); nodes.source.disconnect(); } catch (e) {}
+        try { if (nodes.gain) nodes.gain.disconnect(); } catch (e) {}
+      }, 95);
+    }
   } catch (e) {}
+}
+
+function playDecodedAlarm(buffer) {
+  var ctx = ensureAudio();
+  if (!ctx || !buffer || !state.soundOn) return;
+  var now = ctx.currentTime;
+  var src = ctx.createBufferSource();
+  src.buffer = buffer;
+
+  var gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.9, now);
+  src.connect(gain);
+  routeNode(gain, 0.12);
+
+  var record = { source: src, gain: gain };
+  activeAlarmNodes = record;
+  src.onended = function () {
+    if (activeAlarmNodes === record) activeAlarmNodes = null;
+    try { src.disconnect(); gain.disconnect(); } catch (e) {}
+  };
+  src.start(now);
 }
 
 export function playAlarmRing() {
   stopAlarmRing();
   if (!state.soundOn) return;
   try {
+    if (alarmBuffer) {
+      playDecodedAlarm(alarmBuffer);
+      return;
+    }
     var ctx = ensureAudio();
-    if (!ctx) return;
-    var now = ctx.currentTime;
-    var totalDur = 4.8;
-
-    var master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, now);
-    master.gain.linearRampToValueAtTime(0.24, now + 0.045);
-    master.gain.setValueAtTime(0.24, now + 1.9);
-    master.gain.exponentialRampToValueAtTime(0.07, now + 3.15);
-    master.gain.exponentialRampToValueAtTime(0.0001, now + totalDur);
-    routeNode(master, 0.45);
-
-    /* Smooth metallic bell clapper (sine+triangle LFO for richer acoustic ring) */
-    var clapperGain = ctx.createGain();
-    clapperGain.gain.value = 0.56;
-    clapperGain.connect(master);
-
-    var lfo = ctx.createOscillator();
-    var lfoDepth = ctx.createGain();
-    lfo.type = "triangle";
-    lfo.frequency.setValueAtTime(22, now);
-    lfo.frequency.linearRampToValueAtTime(14, now + totalDur);
-    lfoDepth.gain.value = 0.44;
-    lfo.connect(lfoDepth);
-    lfoDepth.connect(clapperGain.gain);
-
-    /* Subtle left/right twin-bell pitch wobble as the hammer alternates bells */
-    var pitchLfo = ctx.createOscillator();
-    var pitchDepth = ctx.createGain();
-    pitchLfo.type = "sine";
-    pitchLfo.frequency.setValueAtTime(11, now);
-    pitchLfo.frequency.linearRampToValueAtTime(7, now + totalDur);
-    pitchDepth.gain.value = 26;
-    pitchLfo.connect(pitchDepth);
-
-    /* Warm lowpass to remove any harsh digital buzz while keeping brass shimmer */
-    var bellFilter = ctx.createBiquadFilter();
-    bellFilter.type = "lowpass";
-    bellFilter.frequency.setValueAtTime(6200, now);
-    bellFilter.frequency.exponentialRampToValueAtTime(2400, now + totalDur);
-    bellFilter.connect(clapperGain);
-
-    var partials = [
-      { freq: 1568, gain: 0.40 },
-      { freq: 2390, gain: 0.28 },
-      { freq: 3280, gain: 0.18 },
-      { freq: 4460, gain: 0.10 },
-      { freq: 5620, gain: 0.05 }
-    ];
-    var oscs = [lfo, pitchLfo];
-    partials.forEach(function (p) {
-      var o = ctx.createOscillator();
-      var g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.value = p.freq;
-      pitchDepth.connect(o.frequency);
-      g.gain.value = p.gain;
-      o.connect(g);
-      g.connect(bellFilter);
-      o.start(now);
-      o.stop(now + totalDur + 0.08);
-      oscs.push(o);
-    });
-    lfo.start(now);
-    lfo.stop(now + totalDur + 0.08);
-    pitchLfo.start(now);
-    pitchLfo.stop(now + totalDur + 0.08);
-
-    /* Crisp initial brass strike transient */
-    playNoiseBurst(0.035, 0, 3800, 1.8, 0.10);
-
-    var record = { master: master, oscillators: oscs };
-    activeAlarmNodes = record;
-    setTimeout(function () {
-      if (activeAlarmNodes === record) activeAlarmNodes = null;
-    }, (totalDur + 0.15) * 1000);
+    if (ctx) {
+      preloadAlarmBuffer().then(function (buf) {
+        if (buf && state.soundOn && !activeAlarmNodes) playDecodedAlarm(buf);
+      });
+      return;
+    }
+    var el = new Audio("./audio/alarm.mp3");
+    el.volume = 0.85;
+    activeAlarmNodes = { audioEl: el };
+    el.onended = function () {
+      if (activeAlarmNodes && activeAlarmNodes.audioEl === el) activeAlarmNodes = null;
+    };
+    var p = el.play();
+    if (p && p.catch) p.catch(function () {});
   } catch (e) {}
 }
 
