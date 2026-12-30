@@ -12,6 +12,8 @@ import { savePrefs } from "./storage.js";
 
 var countdownAudioCache = {};
 var activeCountdownAudio = null;
+var GREETING_COUNT = 5;
+var lastGreetingIdx = -1;
 
 var ROBOTIC_VOICES =
   /eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|organ|ralph|superstar|trinoids|whisper|wobble|zarvox/i;
@@ -57,10 +59,10 @@ export function keepAwake() {
   } catch (e) {}
 }
 
-function getCountdownClip(lang, sec) {
-  var key = lang + "/" + sec;
+function getAudioClip(lang, name) {
+  var key = lang + "/" + name;
   if (!countdownAudioCache[key]) {
-    var a = new Audio("./audio/" + lang + "/" + sec + ".mp3");
+    var a = new Audio("./audio/" + lang + "/" + name + ".mp3");
     a.preload = "auto";
     countdownAudioCache[key] = a;
   }
@@ -70,8 +72,26 @@ function getCountdownClip(lang, sec) {
 function preloadCountdownClips() {
   var lang = state.lang === "en" ? "en" : "de";
   for (var n = 1; n <= 5; n++) {
-    getCountdownClip(lang, n);
+    getAudioClip(lang, String(n));
   }
+}
+
+function playGreetingClip() {
+  if (!state.voiceOn) return;
+  stopSpeech();
+  var idx;
+  do {
+    idx = Math.floor(Math.random() * GREETING_COUNT) + 1;
+  } while (idx === lastGreetingIdx && GREETING_COUNT > 1);
+  lastGreetingIdx = idx;
+  var lang = state.lang === "en" ? "en" : "de";
+  try {
+    var clip = getAudioClip(lang, "hello-" + idx);
+    clip.currentTime = 0;
+    activeCountdownAudio = clip;
+    var p = clip.play();
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
 }
 
 function pickBestSpeechVoice(lang) {
@@ -135,7 +155,7 @@ export function speakCountdown(sec) {
   stopSpeech();
   var lang = state.lang === "en" ? "en" : "de";
   try {
-    var clip = getCountdownClip(lang, sec);
+    var clip = getAudioClip(lang, String(sec));
     clip.currentTime = 0;
     activeCountdownAudio = clip;
     var p = clip.play();
@@ -178,7 +198,7 @@ export function initAudio() {
       renderVoiceBtn();
       if (state.voiceOn) {
         preloadCountdownClips();
-        speakCountdown(5);
+        playGreetingClip();
       } else {
         stopSpeech();
       }
