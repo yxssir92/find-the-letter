@@ -3,7 +3,7 @@
 import { state, $ } from "./state.js";
 import { t } from "./i18n.js";
 import { COCO_WORDS, wordsFor, matchedWord, mobileEntry } from "./words.js";
-import { beep, buzz } from "./audio.js";
+import { playSfx, buzz } from "./audio.js";
 import { camLive, camErrorInfo } from "./camera.js";
 import { stopRoundTimer } from "./timer.js";
 
@@ -357,7 +357,7 @@ async function detectOnce(run) {
       confirmObject(candidate);
     } else {
       setBanner("hold", "hold", candidate.word);
-      beep(1175, 0.1);
+      playSfx("hold");
     }
     return;
   }
@@ -385,8 +385,7 @@ function confirmObject(candidate) {
   stopRoundTimer();
   state.candidateStreak = { key: "", count: 0, firstAt: 0 };
   $("#live").textContent = candidate.word;
-  beep(1318, 0.14);
-  beep(1568, 0.2, 0.1);
+  playSfx("recognized");
   buzz([50, 40, 90]);
   var enrolled = state.faceDescriptors.some(function (d) { return !!d; });
   if (!enrolled || !state.faceReady) {
@@ -514,7 +513,7 @@ export function initEnroll() {
       }
       if (!found.length) {
         $("#enroll-status").textContent = t().enrollNoFace;
-        beep(440, 0.16);
+        playSfx("error");
         return;
       }
       var avg = new Float32Array(found[0].length);
@@ -522,8 +521,7 @@ export function initEnroll() {
         for (var i = 0; i < d.length; i++) avg[i] += d[i] / found.length;
       });
       state.faceDescriptors[state.enrollIndex] = avg;
-      beep(880, 0.12);
-      beep(1175, 0.16, 0.1);
+      playSfx("enrollOk");
       buzz(50);
       nextEnroll();
     } catch (e) {

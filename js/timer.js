@@ -7,7 +7,7 @@ import {
 } from "./config.js";
 import { state, $, $all, esc } from "./state.js";
 import { t } from "./i18n.js";
-import { beep, speakCountdown } from "./audio.js";
+import { playSfx, speakCountdown } from "./audio.js";
 import { savePrefs } from "./storage.js";
 
 var reducedMotion = window.matchMedia
@@ -71,7 +71,7 @@ export function buildTimePickers() {
     $all(".time-option", picker).forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.searchTimeChoice = btn.getAttribute("data-choice");
-        beep(700, 0.09);
+        playSfx("tap");
         syncTimePickers(null);
         savePrefs();
       });
@@ -101,11 +101,10 @@ export function buildTimePickers() {
     });
     $all(".stepper-btn", picker).forEach(function (btn) {
       btn.addEventListener("click", function () {
-        state.customSeconds = clampCustomSeconds(
-          state.customSeconds + parseInt(btn.getAttribute("data-step"), 10)
-        );
+        var step = parseInt(btn.getAttribute("data-step"), 10);
+        state.customSeconds = clampCustomSeconds(state.customSeconds + step);
         state.searchTimeChoice = "custom";
-        beep(700, 0.07);
+        playSfx("step", step);
         syncTimePickers(null);
         savePrefs();
       });
@@ -142,7 +141,7 @@ export function openTimeModal() {
   if (state.timeModalOpen || state.modalOpen) return;
   state.timeModalOpen = true;
   $("#time-modal").hidden = false;
-  beep(660, 0.12);
+  playSfx("modalOpen");
   try { $("#time-modal-done").focus({ preventScroll: true }); } catch (e) {}
 }
 
@@ -157,7 +156,7 @@ export function initTimePicker() {
   });
   $("#time-modal-done").addEventListener("click", function () {
     closeTimeModal();
-    beep(880, 0.12);
+    playSfx("confirm");
   });
   $("#time-modal").addEventListener("click", function (e) {
     if (e.target === this) closeTimeModal();
@@ -323,7 +322,7 @@ function timerTick() {
   var sec = Math.ceil(state.timerRemainingMs / 1000);
   if (sec <= 5 && sec !== state.timerLastBeepSec) {
     state.timerLastBeepSec = sec;
-    beep(880, 0.12);
+    playSfx("tick", sec);
     if (sec >= 1) speakCountdown(sec);
   }
 }

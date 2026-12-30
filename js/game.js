@@ -14,7 +14,7 @@ import { t } from "./i18n.js";
 import { loadPrefs, savePrefs } from "./storage.js";
 import { initMotion, transitionScreen, burstParticles } from "./motion.js";
 import {
-  beep,
+  playSfx,
   buzz,
   keepAwake,
   stopSpeech,
@@ -332,10 +332,7 @@ function showFireOverlay() {
   }
   $("#fire-overlay").hidden = false;
   $("#live").textContent = title + " " + text;
-  beep(523, 0.14);
-  beep(659, 0.14, 0.11);
-  beep(784, 0.14, 0.22);
-  beep(1046, 0.3, 0.33);
+  playSfx("fire");
   buzz([60, 40, 60, 40, 140]);
   try { $("#fire-go").focus({ preventScroll: true }); } catch (e) {}
 }
@@ -523,10 +520,7 @@ function showPodium() {
 
   show("screen-podium");
   confettiBurst($("#podium-confetti"));
-  beep(523, 0.14);
-  beep(659, 0.14, 0.12);
-  beep(784, 0.14, 0.24);
-  beep(1046, 0.36, 0.36);
+  playSfx("podium");
   buzz([70, 40, 70, 40, 180]);
 }
 
@@ -571,7 +565,7 @@ function openEndModal() {
   state.modalTimerWasRunning = state.currentScreen === "screen-letter" ? stopRoundTimer() : false;
   state.modalOpen = true;
   $("#end-modal").hidden = false;
-  beep(660, 0.12);
+  playSfx("modalOpen");
   try { $("#end-one-more").focus({ preventScroll: true }); } catch (e) {}
 }
 
@@ -607,7 +601,7 @@ function startCountdown() {
     void num.offsetWidth;
     num.classList.add("pop");
     $("#live").textContent = n;
-    beep(n === 1 ? 740 : 560, 0.16);
+    playSfx("countdown", n);
     buzz(35);
     if (n === 1) {
       setTimeout(showLetter, 1000);
@@ -684,8 +678,7 @@ function showLetter() {
   startRoundTimer();
   if (state.sessionUseCamera) startDetection();
   else hideBanner();
-  beep(1046, 0.22);
-  beep(1318, 0.3, 0.12);
+  playSfx(hard ? "hardLetter" : "letter");
   buzz([70, 40, 140]);
 
   if (state.sessionUseCamera) {
@@ -822,10 +815,7 @@ function declareWinner(i, recognized) {
       palette: [state.players[i].color, "#2fe07a", "#ffd93d", "#ffffff"]
     });
   }
-  beep(784, 0.16);
-  beep(988, 0.16, 0.13);
-  beep(1175, 0.16, 0.26);
-  beep(1568, 0.34, 0.39);
+  playSfx("win");
   buzz([60, 40, 60, 40, 160]);
 }
 
@@ -890,15 +880,15 @@ export function initApp() {
     }
   });
 
-  $("#lang-de").addEventListener("click", function () { state.lang = "de"; savePrefs(); applyLang(); });
-  $("#lang-en").addEventListener("click", function () { state.lang = "en"; savePrefs(); applyLang(); });
+  $("#lang-de").addEventListener("click", function () { state.lang = "de"; savePrefs(); applyLang(); playSfx("tap"); });
+  $("#lang-en").addEventListener("click", function () { state.lang = "en"; savePrefs(); applyLang(); playSfx("tap"); });
 
   $all(".goal-option").forEach(function (btn) {
     btn.addEventListener("click", function () {
       state.goalScore = parseInt(btn.getAttribute("data-goal"), 10) || 0;
       savePrefs();
       renderGoalPicker();
-      beep(700, 0.08);
+      playSfx("tap");
     });
   });
 
@@ -907,7 +897,7 @@ export function initApp() {
       state.useCamera = btn.getAttribute("data-cam-mode") === "on";
       savePrefs();
       renderCameraModePicker();
-      beep(700, 0.08);
+      playSfx("tap");
     });
   });
 
@@ -918,7 +908,7 @@ export function initApp() {
       state.letterDeck = [];
       savePrefs();
       renderSkipHardToggle();
-      beep(state.skipVeryHard ? 780 : 620, 0.09);
+      playSfx(state.skipVeryHard ? "toggleOn" : "toggleOff");
     });
   }
 
@@ -928,7 +918,7 @@ export function initApp() {
       state.snapshotsOn = !state.snapshotsOn;
       savePrefs();
       renderSnapshotsToggle();
-      beep(state.snapshotsOn ? 780 : 620, 0.09);
+      playSfx(state.snapshotsOn ? "toggleOn" : "toggleOff");
     });
   }
 
@@ -952,7 +942,7 @@ export function initApp() {
     $("#find-time-pill").hidden = true;
     renderScoreboards();
     renderRoundTags();
-    beep(880, 0.14);
+    playSfx("confirm");
     show("screen-tap");
   });
 
@@ -989,8 +979,7 @@ export function initApp() {
     $("#end-modal").hidden = true;
     state.modalOpen = false;
     state.modalTimerWasRunning = false;
-    beep(880, 0.14);
-    beep(1175, 0.18, 0.1);
+    playSfx("confirm");
     if (from === "screen-winner" || from === "screen-timeout") {
       goNextRound();
     } else if (from === "screen-tap") {
@@ -1048,8 +1037,7 @@ export function initApp() {
     renderFallbackLabel();
     renderScoreboards();
     renderRoundTags();
-    beep(660, 0.12);
-    beep(880, 0.16, 0.1);
+    playSfx("confirm");
     if (state.sessionUseCamera) {
       show("screen-ready", "forward");
     } else {
@@ -1066,7 +1054,7 @@ export function initApp() {
     btn.textContent = t().camStarting;
     state.sessionUseCamera = true;
     keepAwake();
-    beep(880, 0.14);
+    playSfx("confirm");
     /* Never trap players on a slow/blocked camera prompt: after 4.5s, play on;
        if the camera finishes starting shortly after, the live feed kicks in. */
     var timeout = new Promise(function (resolve) {
@@ -1093,7 +1081,7 @@ export function initApp() {
     renderFallbackLabel();
     renderScoreboards();
     renderRoundTags();
-    beep(740, 0.12);
+    playSfx("confirm");
     show("screen-tap", "forward");
   });
 
@@ -1142,7 +1130,7 @@ export function initApp() {
     state.roundOver = false;
     resumeRoundTimer();
     if (state.sessionUseCamera) startDetection();
-    beep(440, 0.16);
+    playSfx("undo");
   });
 
   $("#next-round").addEventListener("click", goNextRound);
@@ -1173,7 +1161,7 @@ export function initApp() {
           state.currentScreen === "screen-timeout";
         renderScoreboards();
         renderRoundTags();
-        beep(520, 0.12);
+        playSfx("reset");
       }
     });
   });
