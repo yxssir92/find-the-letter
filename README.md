@@ -2,26 +2,27 @@
 
 **Rennen. Suchen. Zeigen. Gewinnen!** / **Run. Search. Show it. Win!**
 
-Ein schnelles, familienfreundliches Wohnzimmer-Partyspiel für **2 bis 6 Spieler auf einem Gerät** – mit optionaler **lokaler Kamera-Objekt- und Gesichtserkennung** direkt im Browser.
+Ein schnelles, familienfreundliches Wohnzimmer-Partyspiel für **2 bis 6 Spieler auf einem Gerät** – mit **lokaler Kamera-Objekt- und Gesichtserkennung**, **Sprachansagen**, **Sieger-Podium** und **PWA-Installation** direkt auf dem Handy oder Tablet.
 
 👉 **Live spielen:** https://yxssir92.github.io/find-the-letter/
 
 ## Spielprinzip
 
-1. **Gerät hinstellen & Spieler eintragen** (2–6 Spieler, Suchzeit frei wählbar von 5 Sekunden bis 5 Minuten).
+1. **Gerät hinstellen & Spieler eintragen** (2–6 Spieler, Suchzeit von 5 Sekunden bis 5 Minuten, Spielziel *Endlos / 5 / 10 Punkte*).
 2. **Buchstabe erscheint – alle rennen los!** Findet im Haus einen Gegenstand, der mit diesem Buchstaben beginnt.
-3. **In die Kamera halten & punkten:** Wer zuerst zurück ist, hält den Gegenstand in die Kamera. Die App erkennt den Gegenstand automatisch im Browser und vergibt den Punkt (inklusive optionaler Gesichtserkennung oder manuellem Fallback per Namens-Button).
+3. **In die Kamera halten & punkten:** Wer zuerst zurück ist, hält den Gegenstand in die Kamera. Die App erkennt den Gegenstand automatisch im Browser, blendet live einen Erkennungsrahmen ein und vergibt den Punkt (inklusive optionaler Gesichtserkennung oder manuellem Fallback).
 
 ## Features
 
-- **Zweisprachig (DE / EN):** Sofort umschaltbar direkt auf dem Startbildschirm.
+- **Zweisprachig (DE / EN) & gemerkte Einstellungen:** Namen, Sprache, Suchzeit, Spielziel und Schalter werden automatisch lokal (`localStorage`) gespeichert.
+- **Gemischtes Buchstaben-Deck + Kinder-Filter:** Kein Buchstabe doppelt, bevor das Deck durch ist – plus optionaler Schalter *„Ohne sehr schwere Buchstaben (Q, X, Y)“*.
 - **Lokale On-Device-KI (Datenschutzfreundlich):**
-  - Objekterkennung per [TensorFlow.js](https://www.tensorflow.org/js) (`COCO-SSD` + `MobileNet`) mit Raum-Baseline, damit bereits im Raum stehende Dinge nicht fälschlich zählen.
+  - Objekterkennung per [TensorFlow.js](https://www.tensorflow.org/js) (`COCO-SSD` + `MobileNet`) mit erweitertem DE/EN-Alltagswörterbuch, Raum-Baseline und **Live-Bounding-Box-Overlay** über dem Kamerabild.
   - Optionale Gesichtserkennung per `face-api` – Gesichter bleiben ausschließlich im Arbeitsspeicher des Geräts und werden nie hochgeladen.
-- **Dynamischer Timer & Spannung:** Stufenlos schneller schwingender Buchstabe und Pendel-Timer mit Farbverlauf (Grün → Gelb → Orange → Dunkelrot).
-- **Schwere Buchstaben (`X, Y, Z, W, Q, V`):** Regenbogen-Animation und **2 Punkte** pro Treffer.
-- **„ON FIRE“-Streak-System:** Krone, Feuerregen-Animation bei Meilensteinen (2, 5, 10 … Siege in Folge) und eigene Comeback-Sprüche.
-- **Praktische Alltagshilfen:** Punkt-Zurücknehmen (*Undo*), Suchzeit zwischen Runden anpassbar, Sound- & Vibrationsfeedback, Wake-Lock und ausführliche Kamera-Hilfe.
+- **Sprachansagen (`speechSynthesis`):** Zuschaltbare Ansage für Buchstaben, 10-Sekunden-Warnung, Schluss-Countdown (5–1), Gewinner und Zeit-vorbei.
+- **Dynamischer Timer & schwere Buchstaben (`X, Y, Z, W, Q, V`):** Stufenlos schneller schwingender Buchstabe und Pendel-Timer mit Farbverlauf; schwere Buchstaben tanzen im Regenbogen und geben **2 Punkte**.
+- **„ON FIRE“-Streak-System & Sieger-Podium:** Krone, Feuerregen-Animation bei Meilensteinen (2, 5, 10 …), Comeback-Sprüche, **Fundzeit-Messung inkl. Runden-Rekord**, **Sieger-Podium** und optionale **lokale Sieger-Schnappschüsse** für die Fund-Galerie.
+- **Installierbar als App (PWA):** Mit Web-App-Manifest, eigenen Icons und Service Worker – auf iPhone, iPad und Android direkt über *„Zum Home-Bildschirm“* im Vollbild spielbar.
 
 ## Projektstruktur
 
@@ -29,25 +30,33 @@ Das Projekt kommt komplett **ohne Build-Step** aus und verwendet native ES-Modul
 
 ```text
 .
-├── index.html          # Einstiegspunkt & Screens
+├── index.html            # Einstiegspunkt & Screens
+├── manifest.webmanifest  # PWA-Manifest (Home-Bildschirm & Vollbild)
+├── sw.js                 # Service Worker (Network-first App-Shell-Cache)
+├── icons/
+│   ├── icon.svg          # Vektor-App-Icon & Favicon
+│   ├── icon-192.png      # Android / PWA Icon (192x192)
+│   ├── icon-512.png      # Android / PWA Icon (512x512)
+│   └── apple-touch-icon.png # iOS Home-Screen Icon (180x180)
 ├── css/
-│   └── style.css       # Komplettes Styling & Animationen
+│   └── style.css         # Komplettes Styling & Animationen
 └── js/
-    ├── main.js         # App-Startpunkt
-    ├── game.js         # Spielablauf, Scoreboard, Streaks & Modals
-    ├── config.js       # Konstanten, Farbpaletten & Icons
-    ├── state.js        # Gemeinsamer App-Zustand & DOM-Helfer
-    ├── i18n.js         # Deutsche & englische Texte
-    ├── words.js        # DE/EN-Wörterbücher für COCO-SSD & MobileNet
-    ├── audio.js        # Web-Audio-Sounds, Vibration & Wake-Lock
-    ├── camera.js       # Kamera-Stream, Gerätewechsel & Fehlerbehandlung
-    ├── timer.js        # Suchzeit-Auswahl, Countdown-Ring & Pendel-Animation
-    └── recognition.js  # KI-Lader, Objekterkennung & Gesichtserfassung
+    ├── main.js           # App-Startpunkt & Service-Worker-Registrierung
+    ├── game.js           # Spielablauf, Deck, Scoreboard, Streaks, Podium & Modals
+    ├── config.js         # Konstanten, Farbpaletten & Icons
+    ├── state.js          # Gemeinsamer App-Zustand & DOM-Helfer
+    ├── storage.js        # Lokale Speicherung (localStorage)
+    ├── i18n.js           # Deutsche & englische Texte
+    ├── words.js          # DE/EN-Wörterbücher für COCO-SSD & MobileNet
+    ├── audio.js          # Web-Audio-Sounds, Sprachansagen, Vibration & Wake-Lock
+    ├── camera.js         # Kamera-Stream, Gerätewechsel & Fehlerbehandlung
+    ├── timer.js          # Suchzeit-Auswahl, Countdown-Ring & Pendel-Animation
+    └── recognition.js    # KI-Lader, Bounding-Box-Overlay, Objekt- & Gesichtserkennung
 ```
 
 ## Lokal starten
 
-Da Browser die Kamera (`getUserMedia`) und ES-Module nur über `https://` oder `http://localhost` erlauben, starte das Projekt lokal über einen kleinen Webserver:
+Da Browser die Kamera (`getUserMedia`), ES-Module und Service Worker nur über `https://` oder `http://localhost` erlauben, starte das Projekt lokal über einen kleinen Webserver:
 
 ```bash
 python3 -m http.server 8000
