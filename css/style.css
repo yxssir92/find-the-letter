@@ -424,29 +424,30 @@
   @keyframes countPop{0%{transform:scale(.55)}38%{transform:scale(1.08)}60%{transform:scale(.97)}100%{transform:scale(1)}}
 
   /* ---------- letter ---------- */
-  .letter-kicker{color:#ffe3f2;font-weight:900;font-size:16px;margin:0;text-align:center}
+  .letter-kicker{color:#ffe3f2;font-weight:900;font-size:16px;margin:0 0 12px;text-align:center}
   .letter-stage{
-    position:relative;display:flex;align-items:center;justify-content:center;
-    gap:clamp(16px,5vw,32px);padding:6px 0 2px;width:100%;
+    position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    gap:clamp(8px,2vw,16px);padding:8px 0 6px;width:100%;
   }
   /* The letter swings left-right-left while players search. Its speed is
      driven from JS (see startSway): slow at the start, continuously faster as
      the remaining time runs down to 0 — never one fixed speed. Hard
      letters (X Y Z W Q V) swing wider, higher and faster still. */
   .letter-wrap{
+    grid-column:2;justify-self:center;
     position:relative;display:grid;place-items:center;flex:none;
+    width:min(44vw,210px);height:min(44vw,210px);
+    transition:width .6s ease,height .6s ease;
     will-change:transform;
   }
   .letter-halo{
-    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:min(58vw,240px);height:min(58vw,240px);border-radius:50%;
+    position:absolute;inset:0;border-radius:50%;
     background:rgba(255,255,255,.20);border:3px dashed rgba(255,255,255,.55);
-    transition:width .6s ease,height .6s ease;
   }
   .the-letter{
     position:relative;font-family:"Fredoka",sans-serif;font-weight:700;
     color:var(--letter-color,#ff2e88);
-    font-size:clamp(160px,50vw,260px);line-height:1;
+    font-size:clamp(124px,35vw,190px);line-height:1;
     text-shadow:0 6px 0 #fff,0 14px 0 var(--letter-shadow,rgba(184,29,99,.55)),0 26px 44px rgba(90,0,70,.45);
     -webkit-text-stroke:6px #fff;paint-order:stroke fill;
     transition:font-size .6s ease,color .4s ease;
@@ -476,7 +477,8 @@
   @keyframes hardBadgePulse{from{transform:scale(1) rotate(-1.5deg)}to{transform:scale(1.07) rotate(1.5deg)}}
   /* ---------- round timer (circle right of the letter) ---------- */
   .round-timer{
-    position:relative;flex:none;width:clamp(86px,23vw,112px);aspect-ratio:1;border-radius:50%;
+    grid-column:3;justify-self:center;
+    position:relative;flex:none;width:clamp(74px,20vw,104px);aspect-ratio:1;border-radius:50%;
     background:#fff;color:var(--timer-text,#1e7a3c);display:flex;flex-direction:column;
     align-items:center;justify-content:center;
     box-shadow:0 8px 0 rgba(90,0,70,.35),0 18px 32px rgba(90,0,70,.35);
@@ -497,17 +499,17 @@
   }
   .timer-num{
     font-family:"Fredoka",sans-serif;font-weight:700;line-height:1;
-    font-size:clamp(34px,9vw,44px);
+    font-size:clamp(28px,7.5vw,40px);
   }
   .timer-unit{
-    font-weight:900;font-size:12px;letter-spacing:.6px;text-transform:uppercase;
+    font-weight:900;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
     color:inherit;opacity:.65;margin-top:1px;
   }
   /* Search times of a minute or more read as m:ss (1:00, 0:59, 2:30). */
-  .round-timer.is-long .timer-num{font-size:clamp(27px,7.4vw,36px);letter-spacing:-.5px}
-  body.cam-visible #screen-letter.compact .round-timer.is-long .timer-num{font-size:clamp(24px,6.6vw,31px)}
-  body.cam-visible #screen-letter.compact .round-timer{width:clamp(76px,20vw,96px)}
-  body.cam-visible #screen-letter.compact .timer-num{font-size:clamp(30px,8vw,38px)}
+  .round-timer.is-long .timer-num{font-size:clamp(22px,6vw,34px);letter-spacing:-.5px}
+  body.cam-visible #screen-letter.compact .round-timer.is-long .timer-num{font-size:clamp(20px,5.6vw,30px)}
+  body.cam-visible #screen-letter.compact .round-timer{width:clamp(68px,18.5vw,92px)}
+  body.cam-visible #screen-letter.compact .timer-num{font-size:clamp(26px,7vw,36px)}
   /* Time up: everything else fades back, the timer circle grows huge */
   #screen-letter.time-up .round-tag,#screen-letter.time-up .letter-kicker,
   #screen-letter.time-up .find-text,#screen-letter.time-up .detect-banner,
@@ -527,8 +529,8 @@
   }
   /* After the letter has been seen, it shrinks away (camera on only) so the
      middle of the live picture is free for the object being held up. */
-  body.cam-visible #screen-letter.compact .the-letter{font-size:clamp(84px,24vw,120px);-webkit-text-stroke-width:4px}
-  body.cam-visible #screen-letter.compact .letter-halo{width:min(34vw,140px);height:min(34vw,140px)}
+  body.cam-visible #screen-letter.compact .letter-wrap{width:min(32vw,136px);height:min(32vw,136px)}
+  body.cam-visible #screen-letter.compact .the-letter{font-size:clamp(80px,22vw,116px);-webkit-text-stroke-width:4px}
   .show-frame{display:none}
   body.cam-visible #screen-letter.compact .show-frame{
     display:grid;place-items:end center;flex:1;min-height:104px;
