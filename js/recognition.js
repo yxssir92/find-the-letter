@@ -189,6 +189,10 @@ function drawDetectionOverlay(bbox, label, isMatch) {
 export function startDetection() {
   var run = ++state.detectRun;
   clearDetectionOverlay();
+  if (!state.sessionUseCamera) {
+    hideBanner();
+    return;
+  }
   state.baselineCoco = {};
   state.baselineMobile = {};
   state.baselineUntil = Date.now() + 1500;

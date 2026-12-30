@@ -75,16 +75,19 @@ export function renderCamStatus() {
 }
 
 export function updateCamVisibility() {
+  var noCam = !state.sessionUseCamera;
   document.body.classList.toggle("in-game", inGame());
+  document.body.classList.toggle("no-camera-mode", noCam);
+  document.body.classList.toggle("cam-starting", !noCam && state.camState === "starting");
   document.body.classList.toggle(
     "cam-visible",
-    inGame() && (camLive() || (camStreamLive() && state.camState === "on"))
+    !noCam && inGame() && (camLive() || (camStreamLive() && state.camState === "on"))
   );
   document.body.classList.toggle("cam-mirror", state.camMirror);
   var multi = state.camDevices.length > 1 ||
     (state.camDevices.length === 0 && window.matchMedia &&
       window.matchMedia("(pointer:coarse)").matches);
-  document.body.classList.toggle("cam-multi", multi);
+  document.body.classList.toggle("cam-multi", !noCam && multi);
   renderCamStatus();
 }
 
@@ -124,13 +127,13 @@ function classifyCamError(e) {
 function camConstraintAttempts() {
   if (state.camDeviceId) {
     return [
-      { video: { deviceId: { exact: state.camDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { deviceId: { exact: state.camDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
       { video: { deviceId: { exact: state.camDeviceId } }, audio: false },
       { video: true, audio: false }
     ];
   }
   return [
-    { video: { facingMode: { ideal: state.camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+    { video: { facingMode: { ideal: state.camFacing }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
     { video: { facingMode: { ideal: state.camFacing } }, audio: false },
     { video: true, audio: false }
   ];
@@ -160,7 +163,7 @@ function waitForVideoFrames(video, timeoutMs) {
   return new Promise(function (resolve) {
     var done = false;
     var started = Date.now();
-    var events = ["loadedmetadata", "canplay", "playing", "resize"];
+    var events = ["loadedmetadata", "loadeddata", "canplay", "playing", "resize"];
     function ready() {
       return video.videoWidth > 0 && video.readyState >= 2 && !video.paused;
     }
@@ -182,7 +185,7 @@ function waitForVideoFrames(video, timeoutMs) {
       }
     }
     events.forEach(function (ev) { video.addEventListener(ev, check); });
-    var timer = setInterval(check, 200);
+    var timer = setInterval(check, 60);
     check();
   });
 }
@@ -283,7 +286,11 @@ export function startCamera() {
         track.addEventListener("unmute", onTrackUnmuted);
       });
       video.srcObject = stream;
-      var frames = await waitForVideoFrames(video, 6000);
+      try {
+        var immediatePlay = video.play();
+        if (immediatePlay && immediatePlay.catch) immediatePlay.catch(function () {});
+      } catch (e) {}
+      var frames = await waitForVideoFrames(video, 3500);
       if (generation !== state.camGeneration) {
         stream.getTracks().forEach(function (tr) { tr.stop(); });
         if (state.camStream === stream) state.camStream = null;

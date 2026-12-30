@@ -12,6 +12,8 @@ export const state = {
   voiceOn: false,
   skipVeryHard: false,
   goalScore: 0, /* 0 = endless, 5, or 10 */
+  useCamera: true, /* user preference: play with camera AI or tap-only */
+  sessionUseCamera: true, /* active mode for the current game session */
   snapshotsOn: true,
   counting: false,
   audioCtx: null,

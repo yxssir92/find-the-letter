@@ -105,6 +105,26 @@ function renderGoalPicker() {
   });
 }
 
+function renderCameraModePicker() {
+  $all(".mode-option").forEach(function (btn) {
+    var isCam = btn.getAttribute("data-cam-mode") === "on";
+    btn.textContent = isCam ? t().modeWithCam : t().modeWithoutCam;
+    var on = state.useCamera === isCam;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  var step3 = $("#step3-text");
+  if (step3) step3.textContent = state.useCamera ? t().step3 : t().step3NoCam;
+  var snapBtn = $("#snapshots-toggle");
+  if (snapBtn) snapBtn.hidden = !state.useCamera;
+}
+
+function renderFallbackLabel() {
+  var el = $("#fallback-label");
+  if (!el) return;
+  el.textContent = state.sessionUseCamera ? t().fallbackLabel : t().fallbackLabelNoCam;
+}
+
 /* ---------- i18n ---------- */
 function applyLang() {
   document.documentElement.lang = state.lang;
@@ -120,6 +140,8 @@ function applyLang() {
   buildTimePickers();
   syncTimePickers(null);
   renderGoalPicker();
+  renderCameraModePicker();
+  renderFallbackLabel();
   renderSkipHardToggle();
   renderSnapshotsToggle();
   $("#lang-de").classList.toggle("on", state.lang === "de");
@@ -633,7 +655,10 @@ function showLetter() {
   el.classList.remove("letter-pop");
   void el.offsetWidth;
   el.classList.add("letter-pop");
-  $("#find-text").textContent = t().findText(letter);
+  $("#find-text").textContent = state.sessionUseCamera
+    ? t().findText(letter)
+    : t().findTextNoCam(letter);
+  renderFallbackLabel();
   $("#live").textContent = letter;
   state.ignoreKeys = {};
   renderRoundTags();
@@ -641,17 +666,20 @@ function showLetter() {
   show("screen-letter");
   state.roundOver = false;
   startRoundTimer();
-  startDetection();
+  if (state.sessionUseCamera) startDetection();
+  else hideBanner();
   beep(1046, 0.22);
   beep(1318, 0.3, 0.12);
   buzz([70, 40, 140]);
 
-  state.letterTimer = setTimeout(function () {
-    state.letterTimer = null;
-    if (state.currentScreen !== "screen-letter") return;
-    $("#screen-letter").classList.add("compact");
-    $("#find-text").textContent = t().showText(state.currentLetter);
-  }, 2600);
+  if (state.sessionUseCamera) {
+    state.letterTimer = setTimeout(function () {
+      state.letterTimer = null;
+      if (state.currentScreen !== "screen-letter") return;
+      $("#screen-letter").classList.add("compact");
+      $("#find-text").textContent = t().showText(state.currentLetter);
+    }, 2600);
+  }
 }
 
 function renderWinnerGrid() {
@@ -758,7 +786,7 @@ function declareWinner(i, recognized) {
     $("#winner-sub").textContent = t().winnerTextRecognized;
   } else {
     pill.hidden = true;
-    $("#winner-sub").textContent = t().winnerText;
+    $("#winner-sub").textContent = state.sessionUseCamera ? t().winnerText : t().winnerTextNoCam;
   }
   state.goalReached = state.goalScore > 0 && state.players[i].score >= state.goalScore;
   var nextBtn = $("#next-round");
@@ -814,6 +842,9 @@ export function initApp() {
 
   setCameraHooks({
     onCamStarted: function () {
+      /* Load AI models only after the camera stream is live so model
+         downloads/WebGL shader compilation never stall iPhone camera startup. */
+      if (state.sessionUseCamera) loadAI();
       if (state.currentScreen === "screen-letter" && !state.recognizedPending) startDetection();
       else if (state.currentScreen === "screen-enroll") renderEnroll();
     },
@@ -851,6 +882,15 @@ export function initApp() {
       state.goalScore = parseInt(btn.getAttribute("data-goal"), 10) || 0;
       savePrefs();
       renderGoalPicker();
+      beep(700, 0.08);
+    });
+  });
+
+  $all(".mode-option").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.useCamera = btn.getAttribute("data-cam-mode") === "on";
+      savePrefs();
+      renderCameraModePicker();
       beep(700, 0.08);
     });
   });
@@ -984,16 +1024,23 @@ export function initApp() {
     state.faceDescriptors = state.players.map(function () { return null; });
     state.ignoreKeys = {};
     state.lastRecognized = null;
+    state.sessionUseCamera = state.useCamera;
     stopDetection();
-    loadAI();
     $("#undo-point").hidden = true;
     $("#find-time-pill").hidden = true;
     clearLetterCompact();
+    renderFallbackLabel();
     renderScoreboards();
     renderRoundTags();
     beep(660, 0.12);
     beep(880, 0.16, 0.1);
-    show("screen-ready");
+    if (state.sessionUseCamera) {
+      show("screen-ready", "forward");
+    } else {
+      stopCamera(false);
+      keepAwake();
+      show("screen-tap", "forward");
+    }
   });
 
   $("#ready-btn").addEventListener("click", function () {
@@ -1001,19 +1048,37 @@ export function initApp() {
     if (btn.disabled) return;
     btn.disabled = true;
     btn.textContent = t().camStarting;
+    state.sessionUseCamera = true;
     keepAwake();
     beep(880, 0.14);
+    /* Never trap players on a slow/blocked camera prompt: after 4.5s, play on;
+       if the camera finishes starting shortly after, the live feed kicks in. */
     var timeout = new Promise(function (resolve) {
-      setTimeout(function () { resolve(false); }, 10000);
+      setTimeout(function () { resolve(false); }, 4500);
     });
     Promise.race([startCamera(), timeout]).then(function () {
       btn.disabled = false;
       btn.textContent = t().readyBtn;
+      if (!state.sessionUseCamera || state.currentScreen !== "screen-ready") return;
       renderScoreboards();
       renderRoundTags();
       if (camLive()) startEnroll();
-      else show("screen-tap");
+      else show("screen-tap", "forward");
     });
+  });
+
+  $("#ready-no-cam").addEventListener("click", function () {
+    var btn = $("#ready-btn");
+    btn.disabled = false;
+    btn.textContent = t().readyBtn;
+    state.sessionUseCamera = false;
+    stopCamera(false);
+    keepAwake();
+    renderFallbackLabel();
+    renderScoreboards();
+    renderRoundTags();
+    beep(740, 0.12);
+    show("screen-tap", "forward");
   });
 
   $("#tap-zone").addEventListener("click", startCountdown);
@@ -1049,14 +1114,18 @@ export function initApp() {
       if (state.lastRecognized.classKey) state.ignoreKeys[state.lastRecognized.classKey] = until;
       state.lastRecognized = null;
     }
-    $("#screen-letter").classList.add("compact");
-    $("#find-text").textContent = t().showText(state.currentLetter);
+    if (state.sessionUseCamera) {
+      $("#screen-letter").classList.add("compact");
+      $("#find-text").textContent = t().showText(state.currentLetter);
+    } else {
+      $("#find-text").textContent = t().findTextNoCam(state.currentLetter);
+    }
     renderScoreboards();
     renderWinnerGrid();
     show("screen-letter", "back");
     state.roundOver = false;
     resumeRoundTimer();
-    startDetection();
+    if (state.sessionUseCamera) startDetection();
     beep(440, 0.16);
   });
 

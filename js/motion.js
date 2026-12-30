@@ -169,8 +169,8 @@ function initParticleFeedback() {
   document.addEventListener("click", function (e) {
     var target = e.target && e.target.closest
       ? e.target.closest(
-          ".toggle-chip, .time-option, .goal-option, .player-btn, .big-btn, " +
-          ".tap-zone, .one-more-btn, .stepper-btn, .add-btn, .lang-toggle button, .icon-btn"
+          ".toggle-chip, .time-option, .goal-option, .mode-option, .player-btn, .big-btn, " +
+          ".secondary-btn, .tap-zone, .one-more-btn, .stepper-btn, .add-btn, .lang-toggle button, .icon-btn"
         )
       : null;
     if (!target || target.disabled) return;
@@ -212,7 +212,9 @@ function initParticleFeedback() {
         size: 4.5,
         life: 0.42
       });
-    } else if (target.classList.contains("time-option") || target.classList.contains("goal-option")) {
+    } else if (target.classList.contains("time-option") ||
+               target.classList.contains("goal-option") ||
+               target.classList.contains("mode-option")) {
       burstParticles(pt.x, pt.y, {
         count: 11,
         spread: 185,

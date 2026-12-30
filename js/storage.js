@@ -31,6 +31,9 @@ export function loadPrefs() {
     if (typeof data.snapshotsOn === "boolean") {
       state.snapshotsOn = data.snapshotsOn;
     }
+    if (typeof data.useCamera === "boolean") {
+      state.useCamera = data.useCamera;
+    }
     if (Array.isArray(data.names)) {
       var clean = data.names
         .slice(0, 6)
@@ -62,6 +65,7 @@ export function savePrefs() {
       voiceOn: state.voiceOn,
       skipVeryHard: state.skipVeryHard,
       goalScore: state.goalScore,
+      useCamera: state.useCamera,
       snapshotsOn: state.snapshotsOn,
       names: state.names,
       searchTimeChoice: state.searchTimeChoice,
