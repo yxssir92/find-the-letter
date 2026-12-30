@@ -20,7 +20,7 @@ var alarmBufferPromise = null;
 var masterBus = null;
 var reverbSend = null;
 var noiseBuffer = null;
-var GREETING_COUNT = 5;
+var GREETING_COUNT = 12;
 var lastGreetingIdx = -1;
 
 var ROBOTIC_VOICES =

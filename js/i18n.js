@@ -163,7 +163,13 @@ export const STR = {
       function (name) { return name + " ist ON FIRE! 🔥"; },
       function (name) { return name + " brennt! 🔥🔥"; },
       function (name) { return "Wow, " + name + "! 🔥"; },
-      function (name) { return name + " ist nicht zu stoppen! 🔥"; }
+      function (name) { return name + " ist nicht zu stoppen! 🔥"; },
+      function (name) { return name + " gibt Vollgas! 🔥"; },
+      function (name) { return name + " räumt alles ab! 🔥👑"; },
+      function (name) { return "Achtung, " + name + " läuft heiß! 🔥"; },
+      function (name) { return name + " im Turbo-Modus! ⚡🔥"; },
+      function (name) { return "Feuer frei für " + name + "! 🔥"; },
+      function (name) { return name + " dominiert das Haus! 🔥"; }
     ],
     fireTexts: [
       function (n) { return n + " Siege hintereinander! Halte deine Streak am Laufen – schaffst du noch einen?"; },
@@ -173,17 +179,33 @@ export const STR = {
       function (n) { return "Deine Streak steht bei " + n + "! Ein Sieg geht noch, oder? Los, zeig es allen!"; },
       function (n) { return n + " in Folge – du bist ein echter Buchstaben-Blitz! Weiter, weiter!"; },
       function (n) { return "Niemand kommt an dir vorbei: " + n + " Siege hintereinander! Halte das Feuer am Brennen!"; },
-      function (n) { return "Streak von " + n + "! Die Krone sitzt fest – verteidige sie in der nächsten Runde!"; }
+      function (n) { return "Streak von " + n + "! Die Krone sitzt fest – verteidige sie in der nächsten Runde!"; },
+      function (n) { return "Schon " + n + " Siege in Serie – kennst du etwa jedes Versteck im ganzen Haus?"; },
+      function (n) { return n + "-mal am schnellsten! Die anderen suchen noch, da bist du längst wieder da!"; },
+      function (n) { return "Heiß, heißer, " + n + " Siege am Stück! Schafft noch jemand, dir die Krone abzunehmen?"; },
+      function (n) { return n + " Runden, " + n + " Siege! Deine Beine müssen ja Raketenantrieb haben!"; },
+      function (n) { return "Was für ein Lauf: " + n + " hintereinander! Machst du gleich die nächste Runde klar?"; },
+      function (n) { return "Streak " + n + "! Das Wohnzimmer gehört heute eindeutig dir – weiter so!"; },
+      function (n) { return n + " Siege ohne Pause! Mal sehen, ob dich der nächste Buchstabe überhaupt bremsen kann!"; },
+      function (n) { return "Du hast einen echten Lauf: " + n + " in Folge! Alle Augen sind jetzt auf dich gerichtet!"; }
     ],
     comebackTitles: [
       function (name) { return name + " schlägt zurück! 🔥"; },
       function (name) { return "Aufholjagd von " + name + "! 🔥"; },
-      function (name) { return name + " ist jetzt ON FIRE! 🔥"; }
+      function (name) { return name + " ist jetzt ON FIRE! 🔥"; },
+      function (name) { return name + " übernimmt die Führung! 🔥"; },
+      function (name) { return "Neuer Blitz im Haus: " + name + "! ⚡🔥"; },
+      function (name) { return name + " dreht das Spiel! 🔥"; },
+      function (name) { return "Jetzt brennt " + name + "! 🔥👑"; }
     ],
     comebackTexts: [
       function (name, other, target) { return "Du hast " + other + "s Streak unterbrochen und schon 2 Siege in Folge! Kannst du " + other + "s längste Streak von " + target + " schlagen?"; },
       function (name, other, target) { return other + " hatte eine Streak von " + target + " – jetzt bist du dran! Schaffst du noch mehr Siege hintereinander?"; },
-      function (name, other, target) { return "2 Siege in Folge nach " + other + "s Streak! Jetzt die große Frage: Knackst du " + other + "s Rekord von " + target + "?"; }
+      function (name, other, target) { return "2 Siege in Folge nach " + other + "s Streak! Jetzt die große Frage: Knackst du " + other + "s Rekord von " + target + "?"; },
+      function (name, other, target) { return "Erst " + other + " gestoppt und jetzt selbst 2 Siege am Stück! Ziel im Blick: " + other + "s Rekord von " + target + "!"; },
+      function (name, other, target) { return "Starkes Comeback! " + other + " kam auf " + target + " Siege in Folge – schaffst du jetzt sogar noch mehr?"; },
+      function (name, other, target) { return "Wachablösung! Nach " + other + "s " + target + "er-Serie bist jetzt du ON FIRE – hol dir den Rekord!"; },
+      function (name, other, target) { return "2 in Folge für dich! " + other + " hält mit " + target + " noch die Bestmarke – greif sie dir!"; }
     ],
     hardBadge: "⭐ Schwerer Buchstabe: 2 Punkte!",
     pointsLabel: function (n) { return n === 1 ? "+1 Punkt" : "+" + n + " Punkte"; },
@@ -383,7 +405,13 @@ export const STR = {
       function (name) { return name + " is ON FIRE! 🔥"; },
       function (name) { return name + " is burning up! 🔥🔥"; },
       function (name) { return "Wow, " + name + "! 🔥"; },
-      function (name) { return name + " can't be stopped! 🔥"; }
+      function (name) { return name + " can't be stopped! 🔥"; },
+      function (name) { return name + " is flying! 🔥"; },
+      function (name) { return name + " sweeps the house! 🔥👑"; },
+      function (name) { return "Watch out, " + name + " is heating up! 🔥"; },
+      function (name) { return name + " in turbo mode! ⚡🔥"; },
+      function (name) { return "All eyes on " + name + "! 🔥"; },
+      function (name) { return name + " owns the room! 🔥"; }
     ],
     fireTexts: [
       function (n) { return n + " wins in a row! Keep your streak going – can you get one more?"; },
@@ -393,17 +421,33 @@ export const STR = {
       function (n) { return "Your streak is at " + n + "! One more win in you? Go on, show them all!"; },
       function (n) { return n + " in a row – you're a real letter lightning bolt! Keep going!"; },
       function (n) { return "Nobody gets past you: " + n + " wins in a row! Keep the fire burning!"; },
-      function (n) { return "A streak of " + n + "! The crown sits tight – defend it in the next round!"; }
+      function (n) { return "A streak of " + n + "! The crown sits tight – defend it in the next round!"; },
+      function (n) { return n + " wins straight – do you have a secret map of the whole house?"; },
+      function (n) { return "Fastest " + n + " times running! Everyone else is still searching while you're already back!"; },
+      function (n) { return "Hot, hotter, " + n + " in a row! Can anyone steal that crown from you?"; },
+      function (n) { return n + " rounds, " + n + " wins! Those sneakers must have rocket boosters!"; },
+      function (n) { return "What a run: " + n + " straight! Ready to lock in the next round too?"; },
+      function (n) { return "Streak of " + n + "! This living room belongs to you today – keep rolling!"; },
+      function (n) { return n + " wins nonstop! Let's see if the next letter can even slow you down!"; },
+      function (n) { return "You're on a real tear: " + n + " in a row! Everyone is chasing you now!"; }
     ],
     comebackTitles: [
       function (name) { return name + " strikes back! 🔥"; },
       function (name) { return name + " is catching up! 🔥"; },
-      function (name) { return name + " is ON FIRE now! 🔥"; }
+      function (name) { return name + " is ON FIRE now! 🔥"; },
+      function (name) { return name + " takes over! 🔥"; },
+      function (name) { return "New speed champ: " + name + "! ⚡🔥"; },
+      function (name) { return name + " flips the game! 🔥"; },
+      function (name) { return "Now " + name + " is burning up! 🔥👑"; }
     ],
     comebackTexts: [
       function (name, other, target) { return "You broke " + other + "'s streak and already have 2 wins in a row! Can you beat " + other + "'s longest streak of " + target + "?"; },
       function (name, other, target) { return other + " had a streak of " + target + " – now it's your turn! Can you win even more in a row?"; },
-      function (name, other, target) { return "2 wins in a row after " + other + "'s streak! Now the big question: can you break " + other + "'s record of " + target + "?"; }
+      function (name, other, target) { return "2 wins in a row after " + other + "'s streak! Now the big question: can you break " + other + "'s record of " + target + "?"; },
+      function (name, other, target) { return "First you stopped " + other + ", now you've got 2 in a row yourself! Target in sight: " + other + "'s record of " + target + "!"; },
+      function (name, other, target) { return "Huge comeback! " + other + " reached " + target + " wins in a row – can you go even higher?"; },
+      function (name, other, target) { return "Changing of the guard! After " + other + "'s streak of " + target + ", you're ON FIRE now – go claim the record!"; },
+      function (name, other, target) { return "2 in a row for you! " + other + " still holds the top mark at " + target + " – go beat it!"; }
     ],
     hardBadge: "⭐ Hard letter: 2 points!",
     pointsLabel: function (n) { return n === 1 ? "+1 point" : "+" + n + " points"; },
