@@ -237,8 +237,6 @@ function initParticleFeedback() {
    ========================================================================== */
 function initElasticOverscroll() {
   var app = $(".app");
-  var glowTop = $("#overscroll-top");
-  var glowBottom = $("#overscroll-bottom");
   if (!app) return;
 
   var MAX_PULL = 52;
@@ -284,8 +282,6 @@ function initElasticOverscroll() {
       app.style.transition = "";
       app.style.transform = "";
       app.style.transformOrigin = "";
-      if (glowTop) glowTop.style.opacity = "0";
-      if (glowBottom) glowBottom.style.opacity = "0";
       return;
     }
     var ratio = Math.min(1, Math.abs(px) / MAX_PULL);
@@ -294,9 +290,6 @@ function initElasticOverscroll() {
     app.style.transformOrigin = px >= 0 ? "50% 0%" : "50% 100%";
     app.style.transform =
       "translate3d(0," + px.toFixed(2) + "px,0) scaleY(" + stretch.toFixed(4) + ")";
-
-    if (glowTop) glowTop.style.opacity = px > 0.5 ? (ratio * 0.92).toFixed(2) : "0";
-    if (glowBottom) glowBottom.style.opacity = px < -0.5 ? (ratio * 0.92).toFixed(2) : "0";
   }
 
   function springStep(ts) {

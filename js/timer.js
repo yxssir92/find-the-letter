@@ -143,7 +143,7 @@ export function openTimeModal() {
   state.timeModalOpen = true;
   $("#time-modal").hidden = false;
   beep(660, 0.12);
-  $("#time-modal-done").focus();
+  try { $("#time-modal-done").focus({ preventScroll: true }); } catch (e) {}
 }
 
 export function closeTimeModal() {

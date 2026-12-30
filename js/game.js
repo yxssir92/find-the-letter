@@ -330,7 +330,7 @@ function showFireOverlay() {
   beep(784, 0.14, 0.22);
   beep(1046, 0.3, 0.33);
   buzz([60, 40, 60, 40, 140]);
-  $("#fire-go").focus();
+  try { $("#fire-go").focus({ preventScroll: true }); } catch (e) {}
 }
 
 function hideFireOverlay() {
@@ -559,7 +559,7 @@ function openEndModal() {
   state.modalOpen = true;
   $("#end-modal").hidden = false;
   beep(660, 0.12);
-  $("#end-one-more").focus();
+  try { $("#end-one-more").focus({ preventScroll: true }); } catch (e) {}
 }
 
 function closeEndModalResume() {
