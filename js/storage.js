@@ -18,7 +18,8 @@ export function loadPrefs() {
     if (typeof data.soundOn === "boolean") {
       state.soundOn = data.soundOn;
     }
-    if (typeof data.voiceOn === "boolean") {
+    /* v2 changed voiceOn default to false (5-second countdown voice only). */
+    if (data.prefsVersion >= 2 && typeof data.voiceOn === "boolean") {
       state.voiceOn = data.voiceOn;
     }
     if (typeof data.skipVeryHard === "boolean") {
@@ -55,6 +56,7 @@ export function loadPrefs() {
 export function savePrefs() {
   try {
     var payload = {
+      prefsVersion: 2,
       lang: state.lang,
       soundOn: state.soundOn,
       voiceOn: state.voiceOn,

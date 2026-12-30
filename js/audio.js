@@ -1,4 +1,4 @@
-/* Web Audio beeps, haptic feedback, screen wake lock, and sound toggle. */
+/* Web Audio beeps, natural 5-second countdown voice clips, haptic feedback, and wake lock. */
 
 import {
   ICON_SOUND_ON,
@@ -9,6 +9,12 @@ import {
 import { state, $ } from "./state.js";
 import { t } from "./i18n.js";
 import { savePrefs } from "./storage.js";
+
+var countdownAudioCache = {};
+var activeCountdownAudio = null;
+
+var ROBOTIC_VOICES =
+  /eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|organ|ralph|superstar|trinoids|whisper|wobble|zarvox/i;
 
 export function beep(freq, dur, delay) {
   if (!state.soundOn) return;
@@ -51,32 +57,94 @@ export function keepAwake() {
   } catch (e) {}
 }
 
+function getCountdownClip(lang, sec) {
+  var key = lang + "/" + sec;
+  if (!countdownAudioCache[key]) {
+    var a = new Audio("./audio/" + lang + "/" + sec + ".mp3");
+    a.preload = "auto";
+    countdownAudioCache[key] = a;
+  }
+  return countdownAudioCache[key];
+}
+
+function preloadCountdownClips() {
+  var lang = state.lang === "en" ? "en" : "de";
+  for (var n = 1; n <= 5; n++) {
+    getCountdownClip(lang, n);
+  }
+}
+
+function pickBestSpeechVoice(lang) {
+  try {
+    if (!window.speechSynthesis || !window.speechSynthesis.getVoices) return null;
+    var voices = window.speechSynthesis.getVoices();
+    var prefix = lang === "en" ? "en" : "de";
+    var matching = voices.filter(function (v) {
+      return v.lang && v.lang.toLowerCase().indexOf(prefix) === 0 && !ROBOTIC_VOICES.test(v.name);
+    });
+    if (!matching.length) return null;
+    matching.sort(function (a, b) {
+      function score(v) {
+        var s = 0;
+        if (/natural|neural|online/i.test(v.name)) s += 50;
+        if (/ana|gisela|tanja|helena|amala|katja|emma|siri/i.test(v.name)) s += 35;
+        if (/google|enhanced|premium/i.test(v.name)) s += 25;
+        if (v.localService === false) s += 10;
+        return s;
+      }
+      return score(b) - score(a);
+    });
+    return matching[0];
+  } catch (e) {
+    return null;
+  }
+}
+
+function fallbackSpeakNumber(sec) {
+  try {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    window.speechSynthesis.cancel();
+    var u = new window.SpeechSynthesisUtterance(String(sec));
+    u.lang = state.lang === "en" ? "en-US" : "de-DE";
+    u.rate = 1.08;
+    u.pitch = 1.15;
+    var voice = pickBestSpeechVoice(state.lang);
+    if (voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
 export function stopSpeech() {
+  if (activeCountdownAudio) {
+    try {
+      activeCountdownAudio.pause();
+      activeCountdownAudio.currentTime = 0;
+    } catch (e) {}
+    activeCountdownAudio = null;
+  }
   try {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   } catch (e) {}
 }
 
-export function speak(text, opts) {
-  if (!state.voiceOn || !text) return;
+/* Speaks ONLY the final 5 seconds (5, 4, 3, 2, 1) using natural pre-rendered
+   neural voice clips (de-DE-TanjaNeural / en-US-AnaNeural), with smart TTS fallback. */
+export function speakCountdown(sec) {
+  if (!state.voiceOn) return;
+  if (sec < 1 || sec > 5) return;
+  stopSpeech();
+  var lang = state.lang === "en" ? "en" : "de";
   try {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    window.speechSynthesis.cancel();
-    var u = new window.SpeechSynthesisUtterance(text);
-    var langTag = state.lang === "de" ? "de-DE" : "en-US";
-    u.lang = langTag;
-    u.rate = (opts && opts.rate) ? opts.rate : 1.04;
-    u.pitch = (opts && opts.pitch) ? opts.pitch : 1.0;
-    var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    var prefix = state.lang === "de" ? "de" : "en";
-    for (var i = 0; i < voices.length; i++) {
-      if (voices[i].lang && voices[i].lang.toLowerCase().indexOf(prefix) === 0) {
-        u.voice = voices[i];
-        break;
-      }
+    var clip = getCountdownClip(lang, sec);
+    clip.currentTime = 0;
+    activeCountdownAudio = clip;
+    var p = clip.play();
+    if (p && p.catch) {
+      p.catch(function () { fallbackSpeakNumber(sec); });
     }
-    window.speechSynthesis.speak(u);
-  } catch (e) {}
+  } catch (e) {
+    fallbackSpeakNumber(sec);
+  }
 }
 
 export function renderSoundBtn() {
@@ -95,6 +163,7 @@ export function renderVoiceBtn() {
 }
 
 export function initAudio() {
+  if (state.voiceOn) preloadCountdownClips();
   $("#sound-btn").addEventListener("click", function () {
     state.soundOn = !state.soundOn;
     savePrefs();
@@ -108,8 +177,8 @@ export function initAudio() {
       savePrefs();
       renderVoiceBtn();
       if (state.voiceOn) {
-        beep(740, 0.1);
-        speak(t().voiceOn);
+        preloadCountdownClips();
+        speakCountdown(5);
       } else {
         stopSpeech();
       }

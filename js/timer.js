@@ -7,7 +7,7 @@ import {
 } from "./config.js";
 import { state, $, $all, esc } from "./state.js";
 import { t } from "./i18n.js";
-import { beep, speak } from "./audio.js";
+import { beep, speakCountdown } from "./audio.js";
 import { savePrefs } from "./storage.js";
 
 var reducedMotion = window.matchMedia
@@ -321,14 +321,10 @@ function timerTick() {
   }
   updateTimerDisplay(state.timerRemainingMs);
   var sec = Math.ceil(state.timerRemainingMs / 1000);
-  if (state.activeRoundSeconds >= 20 && sec === 10 && !state.timerWarned10) {
-    state.timerWarned10 = true;
-    speak(t().speakTenLeft, { rate: 1.1 });
-  }
   if (sec <= 5 && sec !== state.timerLastBeepSec) {
     state.timerLastBeepSec = sec;
     beep(880, 0.12);
-    if (sec >= 1) speak(String(sec), { rate: 1.25 });
+    if (sec >= 1) speakCountdown(sec);
   }
 }
 

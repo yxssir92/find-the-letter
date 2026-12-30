@@ -17,7 +17,6 @@ import {
   beep,
   buzz,
   keepAwake,
-  speak,
   stopSpeech,
   renderSoundBtn,
   renderVoiceBtn,
@@ -208,7 +207,6 @@ function handleTimeout() {
   beep(520, 0.24, 0.2);
   beep(392, 0.42, 0.42);
   buzz([140, 60, 220]);
-  speak(t().speakTimeout);
   $("#live").textContent = t().timeoutTitle + " " + t().timeoutText;
 
   var screen = $("#screen-letter");
@@ -498,7 +496,6 @@ function showPodium() {
   beep(784, 0.14, 0.24);
   beep(1046, 0.36, 0.36);
   buzz([70, 40, 70, 40, 180]);
-  if (!isTie && ranked[0]) speak(t().speakChampion(ranked[0].name));
 }
 
 function clearLetterCompact() {
@@ -648,7 +645,6 @@ function showLetter() {
   beep(1046, 0.22);
   beep(1318, 0.3, 0.12);
   buzz([70, 40, 140]);
-  speak(hard ? t().speakHardLetter(letter) : t().speakLetter(letter));
 
   state.letterTimer = setTimeout(function () {
     state.letterTimer = null;
@@ -787,9 +783,6 @@ function declareWinner(i, recognized) {
   beep(1175, 0.16, 0.26);
   beep(1568, 0.34, 0.39);
   buzz([60, 40, 60, 40, 160]);
-  speak(recognized
-    ? t().speakWinnerWithWord(state.players[i].name, recognized.word)
-    : t().speakWinner(state.players[i].name));
 }
 
 function confettiBurst(target) {

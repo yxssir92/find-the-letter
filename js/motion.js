@@ -231,7 +231,7 @@ function initParticleFeedback() {
 }
 
 /* ==========================================================================
-   2. ELASTIC OVERSCROLL (subtle rubber-band boundary signal)
+   2. ELASTIC OVERSCROLL (snappy rubber-band spring boundary signal)
    ========================================================================== */
 function initElasticOverscroll() {
   var app = $(".app");
@@ -239,17 +239,21 @@ function initElasticOverscroll() {
   var glowBottom = $("#overscroll-bottom");
   if (!app) return;
 
-  var MAX_PULL = 26;
-  var currentPull = 0;
+  var MAX_PULL = 52;
+  var STIFFNESS = 520; /* snappy rubber-band recoil */
+  var DAMPING = 21;    /* underdamped for crisp micro-overshoot */
+
+  var pos = 0;
+  var vel = 0;
+  var springRaf = null;
+  var springLastTs = 0;
   var touchStartY = 0;
   var draggingEdge = false;
   var wheelAccum = 0;
   var wheelResetTimer = null;
-  var clearTransformTimer = null;
 
   function modalActive() {
-    return !$all(".modal-backdrop:not([hidden]), .fire-backdrop:not([hidden])").length
-      ? false : true;
+    return $all(".modal-backdrop:not([hidden]), .fire-backdrop:not([hidden])").length > 0;
   }
 
   function atTop() {
@@ -262,38 +266,74 @@ function initElasticOverscroll() {
     return scrollY + window.innerHeight >= doc.scrollHeight - 2;
   }
 
-  function applyPull(px, immediate) {
-    currentPull = px;
-    if (clearTransformTimer) { clearTimeout(clearTransformTimer); clearTransformTimer = null; }
-    app.style.transition = immediate
-      ? "none"
-      : "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
-    app.style.transform = px === 0 ? "translateY(0px)" : ("translateY(" + px.toFixed(1) + "px)");
-
-    var ratio = Math.min(1, Math.abs(px) / MAX_PULL);
-    if (glowTop) glowTop.style.opacity = px > 0.5 ? (ratio * 0.72).toFixed(2) : "0";
-    if (glowBottom) glowBottom.style.opacity = px < -0.5 ? (ratio * 0.72).toFixed(2) : "0";
-
-    if (px === 0) {
-      /* Clear inline transform after snap-back so position:sticky stays native. */
-      clearTransformTimer = setTimeout(function () {
-        clearTransformTimer = null;
-        if (currentPull === 0) {
-          app.style.transition = "";
-          app.style.transform = "";
-        }
-      }, 380);
+  function stopSpring() {
+    if (springRaf !== null) {
+      cancelAnimationFrame(springRaf);
+      springRaf = null;
     }
+    springLastTs = 0;
+  }
+
+  function paintPull(px) {
+    pos = px;
+    if (Math.abs(px) < 0.08 && Math.abs(vel) < 0.5 && springRaf === null) {
+      pos = 0;
+      vel = 0;
+      app.style.transition = "";
+      app.style.transform = "";
+      app.style.transformOrigin = "";
+      if (glowTop) glowTop.style.opacity = "0";
+      if (glowBottom) glowBottom.style.opacity = "0";
+      return;
+    }
+    var ratio = Math.min(1, Math.abs(px) / MAX_PULL);
+    var stretch = 1 + ratio * 0.022;
+    app.style.transition = "none";
+    app.style.transformOrigin = px >= 0 ? "50% 0%" : "50% 100%";
+    app.style.transform =
+      "translate3d(0," + px.toFixed(2) + "px,0) scaleY(" + stretch.toFixed(4) + ")";
+
+    if (glowTop) glowTop.style.opacity = px > 0.5 ? (ratio * 0.92).toFixed(2) : "0";
+    if (glowBottom) glowBottom.style.opacity = px < -0.5 ? (ratio * 0.92).toFixed(2) : "0";
+  }
+
+  function springStep(ts) {
+    springRaf = null;
+    var dt = springLastTs ? Math.min(0.032, (ts - springLastTs) / 1000) : 0.016;
+    springLastTs = ts;
+
+    /* Hooke's law spring force pulling back toward 0 */
+    var acc = -STIFFNESS * pos - DAMPING * vel;
+    vel += acc * dt;
+    pos += vel * dt;
+
+    if (Math.abs(pos) < 0.18 && Math.abs(vel) < 4) {
+      pos = 0;
+      vel = 0;
+      paintPull(0);
+      return;
+    }
+    paintPull(pos);
+    springRaf = requestAnimationFrame(springStep);
   }
 
   function rubberBand(delta) {
-    return MAX_PULL * Math.tanh(delta / 110);
+    return MAX_PULL * Math.tanh(delta / 95);
   }
 
-  function releasePull() {
+  function releasePull(kickVel) {
     draggingEdge = false;
     wheelAccum = 0;
-    if (Math.abs(currentPull) > 0.2) applyPull(0, false);
+    if (Math.abs(pos) < 0.2) {
+      stopSpring();
+      paintPull(0);
+      return;
+    }
+    if (typeof kickVel === "number") vel = kickVel;
+    if (springRaf === null) {
+      springLastTs = 0;
+      springRaf = requestAnimationFrame(springStep);
+    }
   }
 
   /* Touch rubber-band */
@@ -308,37 +348,43 @@ function initElasticOverscroll() {
     if (isReducedMotion() || modalActive() || e.touches.length !== 1) return;
     if (e.target && e.target.closest && e.target.closest("input[type='range']")) return;
     var dy = e.touches[0].clientY - touchStartY;
-    if (dy > 4 && atTop()) {
+    if (dy > 3 && atTop()) {
+      stopSpring();
       draggingEdge = true;
-      applyPull(rubberBand(dy), true);
-    } else if (dy < -4 && atBottom()) {
+      vel = 0;
+      paintPull(rubberBand(dy));
+    } else if (dy < -3 && atBottom()) {
+      stopSpring();
       draggingEdge = true;
-      applyPull(rubberBand(dy), true);
+      vel = 0;
+      paintPull(rubberBand(dy));
     } else if (draggingEdge) {
-      releasePull();
+      releasePull(0);
     }
   }, { passive: true });
 
-  window.addEventListener("touchend", releasePull, { passive: true });
-  window.addEventListener("touchcancel", releasePull, { passive: true });
+  window.addEventListener("touchend", function () { releasePull(0); }, { passive: true });
+  window.addEventListener("touchcancel", function () { releasePull(0); }, { passive: true });
 
-  /* Desktop wheel / trackpad subtle boundary bounce */
+  /* Desktop wheel / trackpad snappy boundary bounce */
   window.addEventListener("wheel", function (e) {
     if (isReducedMotion() || modalActive()) return;
     if (Math.abs(e.deltaY) < 1) return;
     var pushingTop = e.deltaY < 0 && atTop();
     var pushingBottom = e.deltaY > 0 && atBottom();
     if (!pushingTop && !pushingBottom) {
-      if (currentPull !== 0) releasePull();
+      if (Math.abs(pos) > 0.2) releasePull(0);
       return;
     }
-    wheelAccum = Math.max(-180, Math.min(180, wheelAccum - e.deltaY * 0.48));
-    applyPull(rubberBand(wheelAccum), true);
+    stopSpring();
+    vel = 0;
+    wheelAccum = Math.max(-220, Math.min(220, wheelAccum - e.deltaY * 0.95));
+    paintPull(rubberBand(wheelAccum));
     if (wheelResetTimer) clearTimeout(wheelResetTimer);
     wheelResetTimer = setTimeout(function () {
       wheelResetTimer = null;
-      releasePull();
-    }, 115);
+      releasePull(0);
+    }, 85);
   }, { passive: true });
 }
 

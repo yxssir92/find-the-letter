@@ -1,6 +1,6 @@
 /* Lightweight service worker for Find the Letter PWA (network-first for app shell). */
 
-var CACHE_NAME = "find-the-letter-v2";
+var CACHE_NAME = "find-the-letter-v3";
 var APP_ASSETS = [
   "./",
   "./index.html",
@@ -21,7 +21,17 @@ var APP_ASSETS = [
   "./js/audio.js",
   "./js/camera.js",
   "./js/timer.js",
-  "./js/recognition.js"
+  "./js/recognition.js",
+  "./audio/de/5.mp3",
+  "./audio/de/4.mp3",
+  "./audio/de/3.mp3",
+  "./audio/de/2.mp3",
+  "./audio/de/1.mp3",
+  "./audio/en/5.mp3",
+  "./audio/en/4.mp3",
+  "./audio/en/3.mp3",
+  "./audio/en/2.mp3",
+  "./audio/en/1.mp3"
 ];
 
 self.addEventListener("install", function (event) {

@@ -9,7 +9,7 @@ export const state = {
   round: 1,
   lastLetter: "",
   soundOn: true,
-  voiceOn: true,
+  voiceOn: false,
   skipVeryHard: false,
   goalScore: 0, /* 0 = endless, 5, or 10 */
   snapshotsOn: true,

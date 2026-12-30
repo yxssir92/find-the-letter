@@ -19,7 +19,7 @@ Ein schnelles, familienfreundliches Wohnzimmer-Partyspiel für **2 bis 6 Spieler
 - **Lokale On-Device-KI (Datenschutzfreundlich):**
   - Objekterkennung per [TensorFlow.js](https://www.tensorflow.org/js) (`COCO-SSD` + `MobileNet`) mit erweitertem DE/EN-Alltagswörterbuch, Raum-Baseline und **Live-Bounding-Box-Overlay** über dem Kamerabild.
   - Optionale Gesichtserkennung per `face-api` – Gesichter bleiben ausschließlich im Arbeitsspeicher des Geräts und werden nie hochgeladen.
-- **Sprachansagen (`speechSynthesis`):** Zuschaltbare Ansage für Buchstaben, 10-Sekunden-Warnung, Schluss-Countdown (5–1), Gewinner und Zeit-vorbei.
+- **Optionale 5-Sekunden-Countdown-Stimme (DE / EN):** Standardmäßig aus; per Mikrofon-Button zuschaltbar und zählt die letzten 5 Sekunden mit freundlichen, natürlichen Stimmen (`audio/de/` & `audio/en/`) statt robotischer Browser-Synthese herunter.
 - **Dynamischer Timer & schwere Buchstaben (`X, Y, Z, W, Q, V`):** Stufenlos schneller schwingender Buchstabe und Pendel-Timer mit Farbverlauf; schwere Buchstaben tanzen im Regenbogen und geben **2 Punkte**.
 - **„ON FIRE“-Streak-System & Sieger-Podium:** Krone, Feuerregen-Animation bei Meilensteinen (2, 5, 10 …), Comeback-Sprüche, **Fundzeit-Messung inkl. Runden-Rekord**, **Sieger-Podium** und optionale **lokale Sieger-Schnappschüsse** für die Fund-Galerie.
 - **Installierbar als App (PWA):** Mit Web-App-Manifest, eigenen Icons und Service Worker – auf iPhone, iPad und Android direkt über *„Zum Home-Bildschirm“* im Vollbild spielbar.
@@ -41,6 +41,9 @@ Das Projekt kommt komplett **ohne Build-Step** aus und verwendet native ES-Modul
 │   └── apple-touch-icon.png # iOS Home-Screen Icon (180x180)
 ├── css/
 │   └── style.css         # Komplettes Styling & Animationen
+├── audio/
+│   ├── de/               # Natürliche 5-bis-1-Countdown-Clips (Deutsch)
+│   └── en/               # Kinderstimme 5-bis-1-Countdown-Clips (Englisch)
 └── js/
     ├── main.js           # App-Startpunkt & Service-Worker-Registrierung
     ├── game.js           # Spielablauf, Deck, Scoreboard, Streaks, Podium & Modals
