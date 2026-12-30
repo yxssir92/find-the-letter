@@ -1,6 +1,6 @@
 /* Lightweight service worker for Find the Letter PWA (network-first for app shell). */
 
-var CACHE_NAME = "find-the-letter-v1";
+var CACHE_NAME = "find-the-letter-v2";
 var APP_ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ var APP_ASSETS = [
   "./icons/apple-touch-icon.png",
   "./js/main.js",
   "./js/game.js",
+  "./js/motion.js",
   "./js/config.js",
   "./js/state.js",
   "./js/storage.js",

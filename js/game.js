@@ -12,6 +12,7 @@ import {
 import { state, $, $all, esc } from "./state.js";
 import { t } from "./i18n.js";
 import { loadPrefs, savePrefs } from "./storage.js";
+import { initMotion, transitionScreen, burstParticles } from "./motion.js";
 import {
   beep,
   buzz,
@@ -74,11 +75,11 @@ function initBgLetters() {
 }
 
 /* ---------- screens ---------- */
-function show(id) {
+function show(id, direction) {
+  var prev = state.currentScreen;
   state.currentScreen = id;
-  $all(".screen").forEach(function (s) { s.classList.toggle("active", s.id === id); });
+  transitionScreen(prev, id, direction);
   updateCamVisibility();
-  window.scrollTo(0, 0);
 }
 
 function renderSkipHardToggle() {
@@ -767,11 +768,20 @@ function declareWinner(i, recognized) {
   var nextBtn = $("#next-round");
   nextBtn.textContent = state.goalReached ? t().toPodiumBtn : t().nextRound;
   renderScoreboards();
-  show("screen-winner");
+  show("screen-winner", "forward");
 
   nextBtn.disabled = true;
   setTimeout(function () { nextBtn.disabled = false; }, 700);
   confettiBurst();
+  if (recognized) {
+    burstParticles(window.innerWidth / 2, window.innerHeight * 0.34, {
+      count: 22,
+      spread: 310,
+      size: 5,
+      life: 0.48,
+      palette: [state.players[i].color, "#2fe07a", "#ffd93d", "#ffffff"]
+    });
+  }
   beep(784, 0.16);
   beep(988, 0.16, 0.13);
   beep(1175, 0.16, 0.26);
@@ -803,6 +813,7 @@ function confettiBurst(target) {
 export function initApp() {
   loadPrefs();
   initBgLetters();
+  initMotion();
   initAudio();
   initCamera();
   initTimePicker();
@@ -1049,7 +1060,7 @@ export function initApp() {
     $("#find-text").textContent = t().showText(state.currentLetter);
     renderScoreboards();
     renderWinnerGrid();
-    show("screen-letter");
+    show("screen-letter", "back");
     state.roundOver = false;
     resumeRoundTimer();
     startDetection();

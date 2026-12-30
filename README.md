@@ -23,6 +23,7 @@ Ein schnelles, familienfreundliches Wohnzimmer-Partyspiel für **2 bis 6 Spieler
 - **Dynamischer Timer & schwere Buchstaben (`X, Y, Z, W, Q, V`):** Stufenlos schneller schwingender Buchstabe und Pendel-Timer mit Farbverlauf; schwere Buchstaben tanzen im Regenbogen und geben **2 Punkte**.
 - **„ON FIRE“-Streak-System & Sieger-Podium:** Krone, Feuerregen-Animation bei Meilensteinen (2, 5, 10 …), Comeback-Sprüche, **Fundzeit-Messung inkl. Runden-Rekord**, **Sieger-Podium** und optionale **lokale Sieger-Schnappschüsse** für die Fund-Galerie.
 - **Installierbar als App (PWA):** Mit Web-App-Manifest, eigenen Icons und Service Worker – auf iPhone, iPad und Android direkt über *„Zum Home-Bildschirm“* im Vollbild spielbar.
+- **Native Micro-Interactions:** Sanfter **Hero-Zoom** bei jedem Screen-Wechsel, knackiges **Particle-Feedback** an Schaltern, Buttons & Punkten sowie ein dezentes **Elastic-Overscroll**-Endsignal an den Seitenrändern (vollständig kompatibel mit `prefers-reduced-motion`).
 
 ## Projektstruktur
 
@@ -43,6 +44,7 @@ Das Projekt kommt komplett **ohne Build-Step** aus und verwendet native ES-Modul
 └── js/
     ├── main.js           # App-Startpunkt & Service-Worker-Registrierung
     ├── game.js           # Spielablauf, Deck, Scoreboard, Streaks, Podium & Modals
+    ├── motion.js         # Hero-Zoom, Particle-Feedback & Elastic Overscroll
     ├── config.js         # Konstanten, Farbpaletten & Icons
     ├── state.js          # Gemeinsamer App-Zustand & DOM-Helfer
     ├── storage.js        # Lokale Speicherung (localStorage)

@@ -91,10 +91,69 @@
   }
   @media (prefers-reduced-motion:reduce){.cam-error.show{animation:none}}
 
+  /* ---------- motion: particle layer, elastic overscroll glow, hero zoom ---------- */
+  #fx-particles{
+    position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none;
+  }
+  .overscroll-glow{
+    position:fixed;left:0;right:0;height:68px;z-index:55;pointer-events:none;
+    opacity:0;transition:opacity 180ms ease-out;
+  }
+  .overscroll-top{
+    top:0;
+    background:radial-gradient(ellipse 80% 100% at 50% 0%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 75%);
+  }
+  .overscroll-bottom{
+    bottom:0;
+    background:radial-gradient(ellipse 80% 100% at 50% 100%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 75%);
+  }
+
   .app{position:relative;z-index:2;max-width:560px;margin:0 auto;padding:18px 18px 28px;min-height:100dvh;display:flex;flex-direction:column}
   .screen{display:none;flex:1;flex-direction:column}
-  .screen.active{display:flex;animation:screenIn .35s ease both}
-  @keyframes screenIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .screen.active{display:flex}
+  .screen.hero-enter-forward{
+    animation:heroEnterForward 360ms cubic-bezier(.22,1,.36,1) both;
+    will-change:transform,opacity;
+  }
+  .screen.hero-enter-back{
+    animation:heroEnterBack 340ms cubic-bezier(.22,1,.36,1) both;
+    will-change:transform,opacity;
+  }
+  .screen.hero-leave-forward,
+  .screen.hero-leave-back{
+    display:flex;position:fixed;inset:0;z-index:10;max-width:560px;margin:0 auto;
+    padding:18px 18px 28px;pointer-events:none;overflow:hidden;
+    will-change:transform,opacity;
+  }
+  body.in-game .screen.hero-leave-forward,
+  body.in-game .screen.hero-leave-back{padding-top:66px}
+  .screen.hero-leave-forward{
+    animation:heroLeaveForward 210ms cubic-bezier(.4,0,1,1) both;
+  }
+  .screen.hero-leave-back{
+    animation:heroLeaveBack 210ms cubic-bezier(.4,0,1,1) both;
+  }
+  @keyframes heroEnterForward{
+    from{opacity:0;transform:scale(.90)}
+    to{opacity:1;transform:scale(1)}
+  }
+  @keyframes heroLeaveForward{
+    from{opacity:1;transform:scale(1)}
+    to{opacity:0;transform:scale(1.10)}
+  }
+  @keyframes heroEnterBack{
+    from{opacity:0;transform:scale(1.08)}
+    to{opacity:1;transform:scale(1)}
+  }
+  @keyframes heroLeaveBack{
+    from{opacity:1;transform:scale(1)}
+    to{opacity:0;transform:scale(.92)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .screen.hero-enter-forward,.screen.hero-enter-back{animation:none}
+    .screen.hero-leave-forward,.screen.hero-leave-back{display:none}
+    #fx-particles,.overscroll-glow{display:none}
+  }
 
   /* ---------- top bar ---------- */
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
