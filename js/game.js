@@ -91,6 +91,13 @@ function renderSkipHardToggle() {
   btn.setAttribute("aria-pressed", state.skipVeryHard ? "true" : "false");
 }
 
+function renderTwistToggle() {
+  var btn = $("#twist-toggle");
+  if (!btn) return;
+  btn.classList.toggle("on", state.twistMode);
+  btn.setAttribute("aria-pressed", state.twistMode ? "true" : "false");
+}
+
 function renderSnapshotsToggle() {
   var btn = $("#snapshots-toggle");
   if (!btn) return;
@@ -118,6 +125,16 @@ function renderCameraModePicker() {
   });
   var step3 = $("#step3-text");
   if (step3) step3.textContent = state.useCamera ? t().step3 : t().step3NoCam;
+  var twistBtn = $("#twist-toggle");
+  if (twistBtn) {
+    twistBtn.addEventListener("click", function () {
+      state.twistMode = !state.twistMode;
+      savePrefs();
+      renderTwistToggle();
+      playSfx(state.twistMode ? "toggleOn" : "toggleOff");
+    });
+  }
+
   var snapBtn = $("#snapshots-toggle");
   if (snapBtn) snapBtn.hidden = !state.useCamera;
 }
@@ -146,6 +163,7 @@ function applyLang() {
   renderCameraModePicker();
   renderFallbackLabel();
   renderSkipHardToggle();
+  renderTwistToggle();
   renderSnapshotsToggle();
   $("#lang-de").classList.toggle("on", state.lang === "de");
   $("#lang-en").classList.toggle("on", state.lang === "en");
@@ -570,6 +588,8 @@ function endGameToSetup() {
   state.lastFindSeconds = null;
   state.snapshots = [];
   state.goalReached = false;
+  state.currentTwist = null;
+  state.roundsSinceTwist = 0;
   resetStreak();
   renderWinnerStreak();
   state.faceDescriptors = [];
@@ -680,9 +700,30 @@ function showLetter() {
 
   var hard = HARD_LETTERS.indexOf(letter) >= 0;
   var badge = $("#hard-badge");
+  var twistBadge = $("#twist-badge");
   badge.hidden = true;
+  if (twistBadge) twistBadge.hidden = true;
+  state.currentTwist = null;
   el.classList.remove("is-hard", "letter-pop");
   el.parentNode.classList.remove("is-hard");
+
+  /* Pick an optional Party-Twist roughly every 2-3 rounds (starting Round 2+) */
+  var roundTwist = null;
+  if (state.twistMode && state.round >= 2) {
+    if (state.roundsSinceTwist >= 2 || Math.random() < 0.38) {
+      var list = t().twists || [];
+      if (list.length) {
+        var ti = pickMessage(list, state.lastTwistIdx);
+        state.lastTwistIdx = ti;
+        roundTwist = list[ti];
+        state.roundsSinceTwist = 0;
+      }
+    } else {
+      state.roundsSinceTwist += 1;
+    }
+  } else if (state.twistMode) {
+    state.roundsSinceTwist = 1;
+  }
 
   state.ignoreKeys = {};
   renderRoundTags();
@@ -702,6 +743,15 @@ function showLetter() {
     el.parentNode.classList.toggle("is-hard", hard);
     badge.textContent = t().hardBadge;
     badge.hidden = !hard;
+    state.currentTwist = roundTwist;
+    if (twistBadge) {
+      if (roundTwist) {
+        twistBadge.textContent = roundTwist.label;
+        twistBadge.hidden = false;
+      } else {
+        twistBadge.hidden = true;
+      }
+    }
     el.classList.remove("letter-pop");
     void el.offsetWidth;
     el.classList.add("letter-pop");
@@ -796,7 +846,10 @@ function declareWinner(i, recognized) {
   $("#winner-grid").classList.remove("needs-name");
   hideBanner();
 
-  state.lastPoints = HARD_LETTERS.indexOf(state.currentLetter) >= 0 ? 2 : 1;
+  var basePts = HARD_LETTERS.indexOf(state.currentLetter) >= 0 ? 2 : 1;
+  state.lastPoints = (state.currentTwist && state.currentTwist.doublePoints)
+    ? basePts * 2
+    : basePts;
   state.players[i].score += state.lastPoints;
   state.lastWinner = i;
   $("#plus-points").textContent = t().pointsLabel(state.lastPoints);
@@ -986,6 +1039,16 @@ export function initApp() {
     });
   }
 
+  var twistBtn = $("#twist-toggle");
+  if (twistBtn) {
+    twistBtn.addEventListener("click", function () {
+      state.twistMode = !state.twistMode;
+      savePrefs();
+      renderTwistToggle();
+      playSfx(state.twistMode ? "toggleOn" : "toggleOff");
+    });
+  }
+
   var snapBtn = $("#snapshots-toggle");
   if (snapBtn) {
     snapBtn.addEventListener("click", function () {
@@ -1009,6 +1072,8 @@ export function initApp() {
     state.lastFindSeconds = null;
     state.snapshots = [];
     state.goalReached = false;
+    state.currentTwist = null;
+    state.roundsSinceTwist = 0;
     resetStreak();
     resetRoundTimer();
     renderWinnerStreak();
@@ -1099,6 +1164,8 @@ export function initApp() {
     state.lastFindSeconds = null;
     state.snapshots = [];
     state.goalReached = false;
+    state.currentTwist = null;
+    state.roundsSinceTwist = 0;
     resetStreak();
     resetRoundTimer();
     renderWinnerStreak();

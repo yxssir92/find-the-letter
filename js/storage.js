@@ -34,6 +34,9 @@ export function loadPrefs() {
     if (typeof data.useCamera === "boolean") {
       state.useCamera = data.useCamera;
     }
+    if (typeof data.twistMode === "boolean") {
+      state.twistMode = data.twistMode;
+    }
     if (Array.isArray(data.names)) {
       var clean = data.names
         .slice(0, 6)
@@ -75,6 +78,7 @@ export function savePrefs() {
       skipVeryHard: state.skipVeryHard,
       goalScore: state.goalScore,
       useCamera: state.useCamera,
+      twistMode: state.twistMode,
       snapshotsOn: state.snapshotsOn,
       names: state.names,
       avatars: state.avatars,

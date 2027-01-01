@@ -15,6 +15,7 @@ export const state = {
   goalScore: 0, /* 0 = endless, 5, or 10 */
   useCamera: true, /* user preference: play with camera AI or tap-only */
   sessionUseCamera: true, /* active mode for the current game session */
+  twistMode: false, /* optional Party-Twist bonus rounds */
   snapshotsOn: true,
   counting: false,
   audioCtx: null,
@@ -41,6 +42,9 @@ export const state = {
   letterTimer: null,
   spinRun: 0,
   spinTimer: null,
+  currentTwist: null,
+  lastTwistIdx: -1,
+  roundsSinceTwist: 0,
   lastWinner: -1,
   roundResetPending: false,
 
