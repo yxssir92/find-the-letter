@@ -90,3 +90,100 @@ export function savePrefs() {
     /* Ignore quota / private-browsing errors. */
   }
 }
+
+/* ---------- All-Time Family Hall of Fame (localStorage) ---------- */
+var RECORDS_KEY = "find-the-letter.records.v1";
+
+function emptyRecords() {
+  return {
+    fastestFind: null, /* { name, avatar, color, seconds, letter } */
+    longestStreak: null, /* { name, avatar, color, count } */
+    champions: {}, /* { key: { name, avatar, color, wins } } */
+    totalGames: 0,
+    totalRounds: 0
+  };
+}
+
+export function loadRecords() {
+  try {
+    var raw = window.localStorage.getItem(RECORDS_KEY);
+    if (!raw) return emptyRecords();
+    var d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return emptyRecords();
+    return {
+      fastestFind: d.fastestFind || null,
+      longestStreak: d.longestStreak || null,
+      champions: (d.champions && typeof d.champions === "object") ? d.champions : {},
+      totalGames: typeof d.totalGames === "number" ? d.totalGames : 0,
+      totalRounds: typeof d.totalRounds === "number" ? d.totalRounds : 0
+    };
+  } catch (e) {
+    return emptyRecords();
+  }
+}
+
+function saveRecords(rec) {
+  try {
+    window.localStorage.setItem(RECORDS_KEY, JSON.stringify(rec));
+  } catch (e) {}
+}
+
+export function resetRecords() {
+  try {
+    window.localStorage.removeItem(RECORDS_KEY);
+  } catch (e) {}
+}
+
+export function recordRoundWin(entry) {
+  var rec = loadRecords();
+  var prevFastest = rec.fastestFind;
+  var prevStreak = rec.longestStreak;
+  var newFastest = false;
+  var newStreak = false;
+
+  rec.totalRounds += 1;
+
+  if (typeof entry.seconds === "number" && entry.seconds > 0) {
+    if (!prevFastest || entry.seconds < prevFastest.seconds) {
+      if (prevFastest) newFastest = true;
+      rec.fastestFind = {
+        name: entry.name,
+        avatar: entry.avatar || "",
+        color: entry.color || "#ff2e88",
+        seconds: Math.round(entry.seconds * 10) / 10,
+        letter: entry.letter || ""
+      };
+    }
+  }
+
+  if (typeof entry.streak === "number" && entry.streak >= 2) {
+    if (!prevStreak || entry.streak > prevStreak.count) {
+      if (prevStreak) newStreak = true;
+      rec.longestStreak = {
+        name: entry.name,
+        avatar: entry.avatar || "",
+        color: entry.color || "#ff2e88",
+        count: entry.streak
+      };
+    }
+  }
+
+  saveRecords(rec);
+  return { newFastest: newFastest, newStreak: newStreak };
+}
+
+export function recordGameChampion(entry) {
+  var rec = loadRecords();
+  rec.totalGames += 1;
+  if (entry && entry.name) {
+    var key = entry.name.trim().toLowerCase();
+    var existing = rec.champions[key];
+    rec.champions[key] = {
+      name: entry.name,
+      avatar: entry.avatar || (existing ? existing.avatar : ""),
+      color: entry.color || (existing ? existing.color : "#ff2e88"),
+      wins: (existing ? existing.wins : 0) + 1
+    };
+  }
+  saveRecords(rec);
+}

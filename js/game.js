@@ -12,7 +12,14 @@ import {
 } from "./config.js";
 import { state, $, $all, esc, avatarText } from "./state.js";
 import { t } from "./i18n.js";
-import { loadPrefs, savePrefs } from "./storage.js";
+import {
+  loadPrefs,
+  savePrefs,
+  loadRecords,
+  resetRecords,
+  recordRoundWin,
+  recordGameChampion
+} from "./storage.js";
 import { initMotion, transitionScreen, burstParticles } from "./motion.js";
 import {
   playSfx,
@@ -169,6 +176,8 @@ function applyLang() {
   $("#lang-en").classList.toggle("on", state.lang === "en");
   renderSoundBtn();
   renderVoiceBtn();
+  var recBtn = $("#records-btn");
+  if (recBtn) recBtn.setAttribute("aria-label", t().recordsBtnLabel);
   $("#flip-cam").setAttribute("aria-label", t().flipCam);
   renderCamStatus();
   renderCamNote();
@@ -618,6 +627,92 @@ function showPodium() {
   confettiBurst($("#podium-confetti"));
   playSfx("podium");
   buzz([70, 40, 70, 40, 180]);
+
+  /* Persist champion into all-time Hall of Fame */
+  if (!isTie && ranked[0] && ranked[0].score > 0) {
+    recordGameChampion({
+      name: ranked[0].name,
+      avatar: ranked[0].avatar,
+      color: ranked[0].color
+    });
+  } else if (ranked.some(function (p) { return p.score > 0; })) {
+    recordGameChampion(null);
+  }
+}
+
+/* ---------- Hall of Fame modal ---------- */
+var recordsModalOpen = false;
+
+function renderRecordsModal() {
+  var rec = loadRecords();
+  var body = $("#records-body");
+  var resetBtn = $("#records-reset");
+  var champs = Object.keys(rec.champions).map(function (k) {
+    return rec.champions[k];
+  }).sort(function (a, b) { return b.wins - a.wins; }).slice(0, 3);
+
+  var hasAny = rec.fastestFind || rec.longestStreak || champs.length || rec.totalRounds > 0;
+  if (resetBtn) resetBtn.hidden = !hasAny;
+
+  if (!hasAny) {
+    body.innerHTML = '<p class="records-empty">' + esc(t().recordsEmpty) + '</p>';
+    return;
+  }
+
+  var html = '<div class="records-list">';
+  if (rec.fastestFind) {
+    var ff = rec.fastestFind;
+    html += '<div class="record-card">' +
+      '<div class="record-label">' + esc(t().recordsFastest) + '</div>' +
+      '<div class="record-main">' +
+        '<span class="avatar" style="background:' + ff.color + '">' + esc(avatarText(ff)) + '</span>' +
+        '<span class="record-name">' + esc(ff.name) + ' (' + esc(ff.letter) + ')</span>' +
+        '<span class="record-val">' + esc(t().statSec(ff.seconds)) + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+  if (rec.longestStreak) {
+    var ls = rec.longestStreak;
+    html += '<div class="record-card">' +
+      '<div class="record-label">' + esc(t().recordsStreak) + '</div>' +
+      '<div class="record-main">' +
+        '<span class="avatar" style="background:' + ls.color + '">' + esc(avatarText(ls)) + '</span>' +
+        '<span class="record-name">' + esc(ls.name) + '</span>' +
+        '<span class="record-val">' + esc(t().statWins(ls.count)) + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+  if (champs.length) {
+    var medals = ["🥇", "🥈", "🥉"];
+    html += '<div class="record-card">' +
+      '<div class="record-label">' + esc(t().recordsChampions) + '</div>' +
+      champs.map(function (c, idx) {
+        return '<div class="record-main">' +
+          '<span class="record-medal" aria-hidden="true">' + medals[idx] + '</span>' +
+          '<span class="avatar" style="background:' + c.color + '">' + esc(avatarText(c)) + '</span>' +
+          '<span class="record-name">' + esc(c.name) + '</span>' +
+          '<span class="record-val">' + esc(t().recordsWinCount(c.wins)) + '</span>' +
+        '</div>';
+      }).join("") +
+    '</div>';
+  }
+  html += '</div>';
+  html += '<p class="records-totals">' + esc(t().recordsTotals(rec.totalGames, rec.totalRounds)) + '</p>';
+  body.innerHTML = html;
+}
+
+function openRecordsModal() {
+  if (recordsModalOpen || state.modalOpen || state.timeModalOpen) return;
+  recordsModalOpen = true;
+  renderRecordsModal();
+  $("#records-modal").hidden = false;
+  playSfx("modalOpen");
+  try { $("#records-close").focus({ preventScroll: true }); } catch (e) {}
+}
+
+function closeRecordsModal() {
+  recordsModalOpen = false;
+  $("#records-modal").hidden = true;
 }
 
 function clearLetterCompact() {
@@ -652,6 +747,8 @@ function endGameToSetup() {
   state.faceDescriptors = [];
   $("#undo-point").hidden = true;
   $("#find-time-pill").hidden = true;
+  var atp = $("#alltime-pill");
+  if (atp) atp.hidden = true;
   state.modalOpen = false;
   $("#end-modal").hidden = true;
   closeTimeModal();
@@ -969,6 +1066,26 @@ function declareWinner(i, recognized) {
     }
   }
   renderWinnerStreak();
+  var recResult = recordRoundWin({
+    name: state.players[i].name,
+    avatar: state.players[i].avatar,
+    color: state.players[i].color,
+    seconds: elapsedSec,
+    letter: state.currentLetter,
+    streak: state.streakCount
+  });
+  var alltimePill = $("#alltime-pill");
+  if (alltimePill) {
+    if (recResult.newFastest) {
+      alltimePill.textContent = t().allTimeFastestPill;
+      alltimePill.hidden = false;
+    } else if (recResult.newStreak) {
+      alltimePill.textContent = t().allTimeStreakPill;
+      alltimePill.hidden = false;
+    } else {
+      alltimePill.hidden = true;
+    }
+  }
   state.lastRecognized = recognized || null;
   $("#undo-point").hidden = false;
   $("#winner-name").textContent = state.players[i].name;
@@ -1136,6 +1253,8 @@ export function initApp() {
     renderWinnerStreak();
     $("#undo-point").hidden = true;
     $("#find-time-pill").hidden = true;
+    var atp1 = $("#alltime-pill");
+    if (atp1) atp1.hidden = true;
     renderScoreboards();
     renderRoundTags();
     playSfx("confirm");
@@ -1191,9 +1310,25 @@ export function initApp() {
     if (e.target === this) closeEndModalResume();
   });
 
+  var recBtn = $("#records-btn");
+  if (recBtn) recBtn.addEventListener("click", openRecordsModal);
+  $("#records-close").addEventListener("click", function () {
+    closeRecordsModal();
+    playSfx("tap");
+  });
+  $("#records-modal").addEventListener("click", function (e) {
+    if (e.target === this) closeRecordsModal();
+  });
+  $("#records-reset").addEventListener("click", function () {
+    resetRecords();
+    playSfx("reset");
+    renderRecordsModal();
+  });
+
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && state.modalOpen) closeEndModalResume();
     else if (e.key === "Escape" && state.timeModalOpen) closeTimeModal();
+    else if (e.key === "Escape" && recordsModalOpen) closeRecordsModal();
   });
 
   $("#start-game").addEventListener("click", function () {
@@ -1310,6 +1445,8 @@ export function initApp() {
     state.goalReached = false;
     $("#next-round").textContent = t().nextRound;
     $("#find-time-pill").hidden = true;
+    var atp2 = $("#alltime-pill");
+    if (atp2) atp2.hidden = true;
     renderWinnerStreak();
     $("#undo-point").hidden = true;
     if (state.lastRecognized) {
@@ -1355,6 +1492,8 @@ export function initApp() {
         $("#find-time-pill").hidden = true;
         resetStreak();
         renderWinnerStreak();
+        var atp3 = $("#alltime-pill");
+        if (atp3) atp3.hidden = true;
         $("#undo-point").hidden = true;
         state.round = 1;
         state.roundResetPending = state.currentScreen === "screen-winner" ||

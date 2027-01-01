@@ -259,6 +259,18 @@ export const STR = {
     sharePhotoText: function (name, letter) { return name + " hat bei Find the Letter etwas mit „" + letter + "“ gefunden!"; },
     podiumPlayAgain: "Nochmal spielen (gleiche Spieler)",
     podiumToSetup: "Zurück zum Start",
+    recordsBtnLabel: "Familien-Rekorde anzeigen",
+    recordsTitle: "Hall of Fame",
+    recordsSubtitle: "Eure ewigen Familien-Rekorde auf diesem Gerät",
+    recordsEmpty: "Noch keine Rekorde! Spielt eure erste Runde – eure Bestleistungen erscheinen automatisch hier.",
+    recordsFastest: "⚡ Schnellster Fund aller Zeiten",
+    recordsStreak: "🔥 Längste Streak jemals",
+    recordsChampions: "👑 Meiste Spielsiege",
+    recordsTotals: function (games, rounds) { return "🎲 " + games + (games === 1 ? " Spiel" : " Spiele") + " · " + rounds + (rounds === 1 ? " Runde" : " Runden"); },
+    recordsWinCount: function (n) { return n === 1 ? "1 Sieg" : n + " Siege"; },
+    recordsReset: "Rekorde zurücksetzen",
+    allTimeFastestPill: "🏆 NEUER FAMILIEN-REKORD (Schnellster Fund)!",
+    allTimeStreakPill: "🏆 NEUER FAMILIEN-REKORD (Längste Streak)!",
     speakChampion: function (name) { return "Herzlichen Glückwunsch! " + name + " gewinnt das Spiel!"; }
   },
   en: {
@@ -517,6 +529,18 @@ export const STR = {
     sharePhotoText: function (name, letter) { return name + " found something starting with “" + letter + "” in Find the Letter!"; },
     podiumPlayAgain: "Play again (same players)",
     podiumToSetup: "Back to start",
+    recordsBtnLabel: "Show family records",
+    recordsTitle: "Hall of Fame",
+    recordsSubtitle: "Your all-time family records on this device",
+    recordsEmpty: "No records yet! Play your first round — your best moments will show up here automatically.",
+    recordsFastest: "⚡ Fastest find ever",
+    recordsStreak: "🔥 Longest streak ever",
+    recordsChampions: "👑 Most game wins",
+    recordsTotals: function (games, rounds) { return "🎲 " + games + (games === 1 ? " game" : " games") + " · " + rounds + (rounds === 1 ? " round" : " rounds"); },
+    recordsWinCount: function (n) { return n === 1 ? "1 win" : n + " wins"; },
+    recordsReset: "Reset records",
+    allTimeFastestPill: "🏆 NEW ALL-TIME RECORD (Fastest find)!",
+    allTimeStreakPill: "🏆 NEW ALL-TIME RECORD (Longest streak)!",
     speakChampion: function (name) { return "Congratulations! " + name + " wins the game!"; }
   }
 };
