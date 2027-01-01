@@ -132,16 +132,6 @@ function renderCameraModePicker() {
   });
   var step3 = $("#step3-text");
   if (step3) step3.textContent = state.useCamera ? t().step3 : t().step3NoCam;
-  var twistBtn = $("#twist-toggle");
-  if (twistBtn) {
-    twistBtn.addEventListener("click", function () {
-      state.twistMode = !state.twistMode;
-      savePrefs();
-      renderTwistToggle();
-      playSfx(state.twistMode ? "toggleOn" : "toggleOff");
-    });
-  }
-
   var snapBtn = $("#snapshots-toggle");
   if (snapBtn) snapBtn.hidden = !state.useCamera;
 }
