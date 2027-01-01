@@ -1,6 +1,6 @@
 /* On-device object recognition (COCO-SSD + MobileNet) and face enrollment/matching (face-api). */
 
-import { state, $ } from "./state.js";
+import { state, $, avatarText } from "./state.js";
 import { t } from "./i18n.js";
 import { COCO_WORDS, wordsFor, matchedWord, mobileEntry } from "./words.js";
 import { playSfx, buzz } from "./audio.js";
@@ -465,7 +465,7 @@ export function renderEnroll() {
   if (!state.players.length || state.enrollIndex >= state.players.length) return;
   var p = state.players[state.enrollIndex];
   var avatar = $("#enroll-avatar");
-  avatar.textContent = p.name.charAt(0).toUpperCase();
+  avatar.textContent = avatarText(p);
   avatar.style.background = p.color;
   $("#enroll-name").textContent = p.name;
   $("#enroll-progress").textContent = t().enrollProgress(state.enrollIndex + 1, state.players.length);

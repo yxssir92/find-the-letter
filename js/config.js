@@ -1,6 +1,7 @@
 /* Static configuration, palettes, constants, and inline SVG icons. */
 
 export const COLORS = ["#ff2e88", "#7b61ff", "#ff8a3d", "#00b8a9", "#3d9bff", "#8ac926"];
+export const AVATAR_CHOICES = ["", "🦊", "🦁", "🐼", "🦄", "🦖", "🐙", "🐸", "🚀", "⚡", "👑"];
 export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const HARD_LETTERS = "XYZWQV";
 export const VERY_HARD_LETTERS = "QXY";

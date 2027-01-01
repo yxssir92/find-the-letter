@@ -2,6 +2,7 @@
 
 import {
   COLORS,
+  AVATAR_CHOICES,
   LETTERS,
   HARD_LETTERS,
   VERY_HARD_LETTERS,
@@ -9,7 +10,7 @@ import {
   BG_LETTER_SPOTS,
   CROWN_ICON
 } from "./config.js";
-import { state, $, $all, esc } from "./state.js";
+import { state, $, $all, esc, avatarText } from "./state.js";
 import { t } from "./i18n.js";
 import { loadPrefs, savePrefs } from "./storage.js";
 import { initMotion, transitionScreen, burstParticles } from "./motion.js";
@@ -164,23 +165,42 @@ function applyLang() {
 function renderPlayerInputs() {
   var wrap = $("#player-inputs");
   wrap.innerHTML = "";
+  while (state.avatars.length < state.names.length) state.avatars.push("");
   state.names.forEach(function (name, i) {
     var row = document.createElement("div");
     row.className = "player-row";
+    var customAv = state.avatars[i] || "";
     var initial = (name.trim().charAt(0) || String(i + 1)).toUpperCase();
+    var display = customAv || initial;
     row.innerHTML =
-      '<span class="avatar" style="background:' + COLORS[i] + '">' + esc(initial) + '</span>' +
+      '<button type="button" class="avatar avatar-btn" style="background:' + COLORS[i] + '" title="' + esc(t().changeAvatar) + '" aria-label="' + esc(t().changeAvatar) + '">' + esc(display) + '</button>' +
       '<input type="text" maxlength="16" autocomplete="off" value="' + esc(name) + '" placeholder="' + esc(t().playerPh(i + 1)) + '" aria-label="' + esc(t().playerPh(i + 1)) + '">' +
       '<button type="button" class="remove-btn" aria-label="' + esc(t().removePlayer) + '" ' + (state.names.length <= 2 ? "disabled" : "") + '>×</button>';
+    var avBtn = row.querySelector(".avatar-btn");
     var input = row.querySelector("input");
+    avBtn.addEventListener("click", function () {
+      var cur = state.avatars[i] || "";
+      var idx = AVATAR_CHOICES.indexOf(cur);
+      var next = AVATAR_CHOICES[(idx + 1) % AVATAR_CHOICES.length];
+      state.avatars[i] = next;
+      avBtn.textContent = next || (input.value.trim().charAt(0) || String(i + 1)).toUpperCase();
+      avBtn.classList.remove("avatar-pop");
+      void avBtn.offsetWidth;
+      avBtn.classList.add("avatar-pop");
+      playSfx("tap");
+      savePrefs();
+    });
     input.addEventListener("input", function () {
       state.names[i] = input.value;
-      row.querySelector(".avatar").textContent = (input.value.trim().charAt(0) || String(i + 1)).toUpperCase();
+      if (!state.avatars[i]) {
+        avBtn.textContent = (input.value.trim().charAt(0) || String(i + 1)).toUpperCase();
+      }
       savePrefs();
     });
     row.querySelector(".remove-btn").addEventListener("click", function () {
       if (state.names.length <= 2) return;
       state.names.splice(i, 1);
+      state.avatars.splice(i, 1);
       savePrefs();
       renderPlayerInputs();
     });
@@ -203,7 +223,7 @@ function renderScoreboards() {
   state.players.forEach(function (p, i) {
     var onFire = state.streakCount >= 2 && state.streakPlayer === i;
     html += '<div class="sb-row">' +
-      '<span class="avatar" style="background:' + p.color + '">' + esc(p.name.charAt(0).toUpperCase()) + '</span>' +
+      '<span class="avatar" style="background:' + p.color + '">' + esc(avatarText(p)) + '</span>' +
       '<span class="sb-name-wrap">' +
         (onFire ? '<span class="streak-crown" aria-hidden="true">👑</span>' : "") +
         '<span class="sb-name">' + esc(p.name) + '</span>' +
@@ -420,6 +440,7 @@ function showPodium() {
     return {
       idx: idx,
       name: p.name,
+      avatar: p.avatar || "",
       score: p.score,
       color: p.color,
       longest: state.longestStreaks[idx] || 0
@@ -443,7 +464,7 @@ function showPodium() {
   $("#podium-stage").innerHTML = slots.map(function (s) {
     return '<div class="podium-col place-' + s.place + '">' +
       '<div class="podium-medal" aria-hidden="true">' + s.medal + '</div>' +
-      '<span class="avatar" style="background:' + s.p.color + '">' + esc(s.p.name.charAt(0).toUpperCase()) + '</span>' +
+      '<span class="avatar" style="background:' + s.p.color + '">' + esc(avatarText(s.p)) + '</span>' +
       '<div class="podium-name">' + esc(s.p.name) + '</div>' +
       '<div class="podium-bar"><span class="podium-pts">' + s.p.score + '</span></div>' +
     '</div>';
@@ -456,7 +477,7 @@ function showPodium() {
     restEl.innerHTML = rest.map(function (p, idx) {
       return '<div class="podium-rest-row">' +
         '<span class="podium-rank">' + (idx + 4) + '.</span>' +
-        '<span class="avatar" style="background:' + p.color + '">' + esc(p.name.charAt(0).toUpperCase()) + '</span>' +
+        '<span class="avatar" style="background:' + p.color + '">' + esc(avatarText(p)) + '</span>' +
         '<span class="podium-rest-name">' + esc(p.name) + '</span>' +
         '<span class="sb-pts">' + p.score + '</span>' +
       '</div>';
@@ -753,7 +774,7 @@ function renderWinnerGrid() {
     btn.className = "player-btn";
     var onFire = state.streakCount >= 2 && state.streakPlayer === i;
     btn.innerHTML =
-      '<span class="avatar" style="background:' + p.color + '">' + esc(p.name.charAt(0).toUpperCase()) + '</span>' +
+      '<span class="avatar" style="background:' + p.color + '">' + esc(avatarText(p)) + '</span>' +
       '<span class="btn-name-wrap">' +
         (onFire ? '<span class="streak-crown" aria-hidden="true">👑</span>' : "") +
         '<span class="pname">' + esc(p.name) + '</span>' +
@@ -1006,8 +1027,10 @@ export function initApp() {
   $("#add-player").addEventListener("click", function () {
     if (state.names.length >= 6) return;
     state.names.push("");
+    state.avatars.push("");
     savePrefs();
     renderPlayerInputs();
+    playSfx("tap");
     var inputs = $all("#player-inputs input");
     if (inputs.length) inputs[inputs.length - 1].focus();
   });
@@ -1062,7 +1085,7 @@ export function initApp() {
       var label = name.trim() || t().playerPh(i + 1);
       if (seen[label.toLowerCase()]) label = label + " " + (i + 1);
       seen[label.toLowerCase()] = true;
-      return { name: label, score: 0, color: COLORS[i] };
+      return { name: label, avatar: state.avatars[i] || "", score: 0, color: COLORS[i] };
     });
     state.round = 1;
     state.lastLetter = "";

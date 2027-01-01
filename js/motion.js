@@ -169,7 +169,7 @@ function initParticleFeedback() {
   document.addEventListener("click", function (e) {
     var target = e.target && e.target.closest
       ? e.target.closest(
-          ".toggle-chip, .time-option, .goal-option, .mode-option, .player-btn, .big-btn, " +
+          ".toggle-chip, .time-option, .goal-option, .mode-option, .avatar-btn, .player-btn, .big-btn, " +
           ".secondary-btn, .tap-zone, .one-more-btn, .stepper-btn, .add-btn, .lang-toggle button, .icon-btn"
         )
       : null;

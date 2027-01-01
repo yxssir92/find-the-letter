@@ -5,6 +5,7 @@ import { GAME_SCREENS } from "./config.js";
 export const state = {
   lang: "de",
   names: ["", ""],
+  avatars: ["", ""],
   players: [],
   round: 1,
   lastLetter: "",
@@ -125,4 +126,9 @@ export function esc(str) {
 
 export function inGame() {
   return GAME_SCREENS.indexOf(state.currentScreen) >= 0;
+}
+
+export function avatarText(player) {
+  if (!player) return "";
+  return player.avatar || (player.name ? player.name.charAt(0).toUpperCase() : "?");
 }

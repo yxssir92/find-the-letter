@@ -41,6 +41,15 @@ export function loadPrefs() {
       while (clean.length < 2) clean.push("");
       state.names = clean;
     }
+    if (Array.isArray(data.avatars)) {
+      var cleanAv = data.avatars
+        .slice(0, 6)
+        .map(function (a) { return typeof a === "string" ? a.slice(0, 4) : ""; });
+      while (cleanAv.length < state.names.length) cleanAv.push("");
+      state.avatars = cleanAv.slice(0, state.names.length);
+    } else {
+      state.avatars = state.names.map(function () { return ""; });
+    }
     if (data.searchTimeChoice === "60" || data.searchTimeChoice === "30" ||
         data.searchTimeChoice === "15" || data.searchTimeChoice === "custom") {
       state.searchTimeChoice = data.searchTimeChoice;
@@ -68,6 +77,7 @@ export function savePrefs() {
       useCamera: state.useCamera,
       snapshotsOn: state.snapshotsOn,
       names: state.names,
+      avatars: state.avatars,
       searchTimeChoice: state.searchTimeChoice,
       customSeconds: state.customSeconds
     };
