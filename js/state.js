@@ -38,6 +38,8 @@ export const state = {
   currentLetter: "",
   letterDeck: [],
   letterTimer: null,
+  spinRun: 0,
+  spinTimer: null,
   lastWinner: -1,
   roundResetPending: false,
 

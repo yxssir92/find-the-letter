@@ -264,6 +264,12 @@ export function playSfx(name, arg) {
       playNoiseBurst(0.025, 0, 2200, 2.2, 0.09);
       playMarimba(f, 0.19, 0, 0.26, 0.35);
       if (n === 1) playBell(f * 2, 0.24, 0.02, 0.12, 0.5);
+    } else if (name === "wheelTick") {
+      /* Crisp wooden gameshow-wheel click rising gently as the roulette slows */
+      var step = arg || 0;
+      var wf = 560 + step * 38;
+      playNoiseBurst(0.015, 0, 2600, 2.8, 0.075);
+      playMarimba(wf, 0.055, 0, 0.13, 0.14);
     } else if (name === "letter") {
       /* Bright, energetic "GO!" chord burst */
       playMarimba(523.25, 0.28, 0, 0.22, 0.4);

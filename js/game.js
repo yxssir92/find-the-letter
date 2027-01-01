@@ -526,7 +526,10 @@ function showPodium() {
 
 function clearLetterCompact() {
   if (state.letterTimer) { clearTimeout(state.letterTimer); state.letterTimer = null; }
-  $("#screen-letter").classList.remove("compact");
+  if (state.spinTimer) { clearTimeout(state.spinTimer); state.spinTimer = null; }
+  state.spinRun++;
+  $("#screen-letter").classList.remove("compact", "is-spinning");
+  $("#the-letter").classList.remove("is-spinning");
 }
 
 function endGameToSetup() {
@@ -648,47 +651,97 @@ function showLetter() {
   clearLetterCompact();
 
   var el = $("#the-letter");
-  el.textContent = letter;
+  var screen = $("#screen-letter");
   var colorIdx;
   do { colorIdx = Math.floor(Math.random() * LETTER_COLORS.length); }
   while (colorIdx === state.lastLetterColorIdx);
   state.lastLetterColorIdx = colorIdx;
-  el.style.setProperty("--letter-color", LETTER_COLORS[colorIdx][0]);
-  el.style.setProperty("--letter-shadow", LETTER_COLORS[colorIdx][1]);
 
   var hard = HARD_LETTERS.indexOf(letter) >= 0;
-  el.classList.toggle("is-hard", hard);
-  el.parentNode.classList.toggle("is-hard", hard);
   var badge = $("#hard-badge");
-  badge.textContent = t().hardBadge;
-  badge.hidden = !hard;
-  el.classList.remove("letter-pop");
-  void el.offsetWidth;
-  el.classList.add("letter-pop");
-  $("#find-text").textContent = state.sessionUseCamera
-    ? t().findText(letter)
-    : t().findTextNoCam(letter);
-  renderFallbackLabel();
-  $("#live").textContent = letter;
+  badge.hidden = true;
+  el.classList.remove("is-hard", "letter-pop");
+  el.parentNode.classList.remove("is-hard");
+
   state.ignoreKeys = {};
   renderRoundTags();
   renderWinnerGrid();
+  resetRoundTimer();
+  hideBanner();
+  renderFallbackLabel();
   show("screen-letter");
-  state.roundOver = false;
-  startRoundTimer();
-  if (state.sessionUseCamera) startDetection();
-  else hideBanner();
-  playSfx(hard ? "hardLetter" : "letter");
-  buzz([70, 40, 140]);
 
-  if (state.sessionUseCamera) {
-    state.letterTimer = setTimeout(function () {
-      state.letterTimer = null;
-      if (state.currentScreen !== "screen-letter") return;
-      $("#screen-letter").classList.add("compact");
-      $("#find-text").textContent = t().showText(state.currentLetter);
-    }, 2600);
+  function lockFinalLetter() {
+    screen.classList.remove("is-spinning");
+    el.classList.remove("is-spinning");
+    el.textContent = letter;
+    el.style.setProperty("--letter-color", LETTER_COLORS[colorIdx][0]);
+    el.style.setProperty("--letter-shadow", LETTER_COLORS[colorIdx][1]);
+    el.classList.toggle("is-hard", hard);
+    el.parentNode.classList.toggle("is-hard", hard);
+    badge.textContent = t().hardBadge;
+    badge.hidden = !hard;
+    el.classList.remove("letter-pop");
+    void el.offsetWidth;
+    el.classList.add("letter-pop");
+    $("#find-text").textContent = state.sessionUseCamera
+      ? t().findText(letter)
+      : t().findTextNoCam(letter);
+    $("#live").textContent = letter;
+    state.roundOver = false;
+    startRoundTimer();
+    if (state.sessionUseCamera) startDetection();
+    else hideBanner();
+    playSfx(hard ? "hardLetter" : "letter");
+    buzz([70, 40, 140]);
+
+    if (state.sessionUseCamera) {
+      state.letterTimer = setTimeout(function () {
+        state.letterTimer = null;
+        if (state.currentScreen !== "screen-letter") return;
+        screen.classList.add("compact");
+        $("#find-text").textContent = t().showText(state.currentLetter);
+      }, 2600);
+    }
   }
+
+  var reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    lockFinalLetter();
+    return;
+  }
+
+  /* Gameshow roulette spin (~700ms decelerating wheel before locking the letter) */
+  var mySpin = ++state.spinRun;
+  var delays = [45, 52, 60, 70, 84, 102, 126, 155];
+  var stepIdx = 0;
+  var prevChar = "";
+  state.roundOver = true; /* prevent accidental tap during the 0.7s spin */
+  screen.classList.add("is-spinning");
+  el.classList.add("is-spinning");
+  $("#find-text").textContent = t().countText;
+
+  function spinStep() {
+    if (mySpin !== state.spinRun || state.currentScreen !== "screen-letter") return;
+    if (stepIdx >= delays.length) {
+      state.spinTimer = null;
+      lockFinalLetter();
+      return;
+    }
+    var ch;
+    do { ch = LETTERS.charAt(Math.floor(Math.random() * 26)); }
+    while (ch === prevChar || (stepIdx === delays.length - 1 && ch === letter));
+    prevChar = ch;
+    var c = LETTER_COLORS[(colorIdx + stepIdx + 1) % LETTER_COLORS.length];
+    el.textContent = ch;
+    el.style.setProperty("--letter-color", c[0]);
+    el.style.setProperty("--letter-shadow", c[1]);
+    playSfx("wheelTick", stepIdx);
+    var wait = delays[stepIdx++];
+    state.spinTimer = setTimeout(spinStep, wait);
+  }
+  spinStep();
 }
 
 function renderWinnerGrid() {
