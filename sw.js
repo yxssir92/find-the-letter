@@ -1,6 +1,6 @@
 /* Lightweight service worker for Find the Letter PWA (network-first for app shell). */
 
-var CACHE_NAME = "find-the-letter-v16";
+var CACHE_NAME = "find-the-letter-v17";
 var APP_ASSETS = [
   "./",
   "./index.html",

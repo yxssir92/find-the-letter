@@ -440,6 +440,56 @@ function captureSnapshot(playerIdx, recognized, seconds) {
   }
 }
 
+function dataUrlToBlob(dataUrl) {
+  var parts = dataUrl.split(",");
+  var mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
+  var bin = atob(parts[1]);
+  var arr = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+async function shareOrSaveSnapshot(snap, btn) {
+  if (!snap || !snap.dataUrl) return;
+  playSfx("tap");
+  var safeName = (snap.playerName || "player").replace(/[^a-z0-9_-]/gi, "").slice(0, 14) || "player";
+  var filename = "find-the-letter-" + snap.letter + "-" + safeName + ".jpg";
+  try {
+    var blob = dataUrlToBlob(snap.dataUrl);
+    if (navigator.share && typeof File === "function") {
+      var file = new File([blob], filename, { type: "image/jpeg" });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "Find the Letter",
+          text: t().sharePhotoText(snap.playerName, snap.letter)
+        });
+        return;
+      }
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+  }
+  /* Fallback: direct image download */
+  try {
+    var a = document.createElement("a");
+    a.href = snap.dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    if (btn) {
+      var orig = btn.textContent;
+      btn.textContent = t().photoSaved;
+      btn.disabled = true;
+      setTimeout(function () {
+        btn.textContent = orig;
+        btn.disabled = false;
+      }, 1500);
+    }
+  } catch (e) {}
+}
+
 function showPodium() {
   state.counting = false;
   stopSpeech();
@@ -538,7 +588,7 @@ function showPodium() {
   var galEl = $("#podium-gallery");
   if (state.snapshots.length) {
     galSec.hidden = false;
-    galEl.innerHTML = state.snapshots.map(function (snap) {
+    galEl.innerHTML = state.snapshots.map(function (snap, idx) {
       var cap = snap.playerName + " · " + snap.letter +
         (snap.word ? (" (" + snap.word + ")") : "");
       return '<figure class="gallery-card">' +
@@ -550,8 +600,15 @@ function showPodium() {
             '<span>' + esc(t().statSec(snap.seconds)) + (snap.word ? (" · " + esc(snap.word)) : "") + '</span>' +
           '</span>' +
         '</figcaption>' +
+        '<button type="button" class="gallery-share-btn" data-snap-idx="' + idx + '">' + esc(t().sharePhoto) + '</button>' +
       '</figure>';
     }).join("");
+    $all(".gallery-share-btn", galEl).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var sIdx = parseInt(btn.getAttribute("data-snap-idx"), 10);
+        shareOrSaveSnapshot(state.snapshots[sIdx], btn);
+      });
+    });
   } else {
     galSec.hidden = true;
     galEl.innerHTML = "";

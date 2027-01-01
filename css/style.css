@@ -975,6 +975,14 @@
   .gallery-meta{display:flex;flex-direction:column;min-width:0;line-height:1.2}
   .gallery-meta strong{font-size:13px;color:#2b1035;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .gallery-meta span{font-size:11px;font-weight:800;color:#8a4b8f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gallery-share-btn{
+    display:block;width:calc(100% - 14px);margin:0 7px 8px;padding:7px 8px;min-height:36px;
+    border:0;border-radius:11px;cursor:pointer;white-space:nowrap;
+    background:#fff0f7;color:#d63384;font-family:"Fredoka",sans-serif;font-weight:700;font-size:12.5px;
+    transition:transform .08s ease,background .15s ease;
+  }
+  .gallery-share-btn:active{transform:scale(.96);background:#ffe0ef}
+  .gallery-share-btn:disabled{opacity:.75;cursor:default}
   .gallery-privacy{color:#ffe3f2;font-weight:700;font-size:12px;text-align:center;margin:10px 0 0;opacity:.9}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   [hidden]{display:none!important}

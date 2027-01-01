@@ -254,6 +254,9 @@ export const STR = {
     statWins: function (n) { return n === 1 ? "1 Sieg" : n + " Siege"; },
     galleryTitle: "📸 Eure Fund-Galerie",
     galleryPrivacy: "Alle Fotos bleiben nur lokal auf diesem Gerät und verschwinden beim Beenden.",
+    sharePhoto: "📲 Teilen / Speichern",
+    photoSaved: "✓ Gespeichert!",
+    sharePhotoText: function (name, letter) { return name + " hat bei Find the Letter etwas mit „" + letter + "“ gefunden!"; },
     podiumPlayAgain: "Nochmal spielen (gleiche Spieler)",
     podiumToSetup: "Zurück zum Start",
     speakChampion: function (name) { return "Herzlichen Glückwunsch! " + name + " gewinnt das Spiel!"; }
@@ -509,6 +512,9 @@ export const STR = {
     statWins: function (n) { return n === 1 ? "1 win" : n + " wins"; },
     galleryTitle: "📸 Your Find Gallery",
     galleryPrivacy: "All photos stay locally on this device and are cleared when the game ends.",
+    sharePhoto: "📲 Share / Save",
+    photoSaved: "✓ Saved!",
+    sharePhotoText: function (name, letter) { return name + " found something starting with “" + letter + "” in Find the Letter!"; },
     podiumPlayAgain: "Play again (same players)",
     podiumToSetup: "Back to start",
     speakChampion: function (name) { return "Congratulations! " + name + " wins the game!"; }
