@@ -307,6 +307,8 @@ export function resetRoundTimer() {
   el.style.height = "";
   el.style.transform = "";
   $("#screen-letter").classList.remove("time-up");
+  var urg = $("#urgency-pill");
+  if (urg) urg.hidden = true;
   updateTimerDisplay(state.timerRemainingMs);
 }
 
@@ -320,6 +322,15 @@ function timerTick() {
   }
   updateTimerDisplay(state.timerRemainingMs);
   var sec = Math.ceil(state.timerRemainingMs / 1000);
+  var urg = $("#urgency-pill");
+  if (urg) {
+    if (sec <= 5 && sec >= 1) {
+      urg.textContent = t().urgencyText;
+      urg.hidden = false;
+    } else {
+      urg.hidden = true;
+    }
+  }
   if (sec <= 5 && sec !== state.timerLastBeepSec) {
     state.timerLastBeepSec = sec;
     playSfx("tick", sec);
@@ -354,5 +365,7 @@ export function stopRoundTimer() {
   state.timerRunning = false;
   stopSway();
   $("#round-timer").classList.remove("is-running");
+  var urg = $("#urgency-pill");
+  if (urg) urg.hidden = true;
   return wasRunning;
 }
